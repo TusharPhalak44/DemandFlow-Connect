@@ -4,7 +4,7 @@ import { isAppRole } from "@/features/auth/lib/roles";
 export function resolveAuthSecret(): string | undefined {
   if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
   if (process.env.NODE_ENV === "development") {
-    return "demandflow-meet-local-dev-only-secret-min-32-chars";
+    return "demandflow-connect-local-dev-only-secret-min-32-chars";
   }
   return undefined;
 }

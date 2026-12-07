@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Brand Identity: DemandFlow Connect
+
+### Changed
+- Rebranded product everywhere from **DemandFlow Meet** to **DemandFlow Connect** (keeping workspace name **TaRaj Global**): `package.json`, `README.md`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `prisma/schema.prisma`, `prisma/seed.ts`, `src/app/layout.tsx`, sidebar, command palette, sign-in page, public booking page, expired link screen, email sender defaults, and `/design-system`.
+- Added product tagline **"One Platform. Every Meeting. Every Opportunity."** using design system tokens across `/signin`, the public booking page footer, `README.md`, and site metadata description.
+- Updated [icon.svg](file:///d:/DemandFlow%20Meet/src/app/icon.svg) and [brand-mark.tsx](file:///d:/DemandFlow%20Meet/src/components/shell/brand-mark.tsx) with a new `BrandWordmark` reading **DemandFlow Connect**.
+
 ## 2026-12-07 — Phase 2a: Clients & Campaigns Management + Tabbed Campaign Builder
 
 ### Added

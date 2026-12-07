@@ -1,18 +1,18 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: demandflow-meet-postgres
+    container_name: demandflow-connect-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: demandflow
       POSTGRES_PASSWORD: demandflow_dev_password
-      POSTGRES_DB: demandflow_meet
+      POSTGRES_DB: demandflow_connect
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U demandflow -d demandflow_meet"]
+      test: ["CMD-SHELL", "pg_isready -U demandflow -d demandflow_connect"]
       interval: 5s
       timeout: 5s
       retries: 5

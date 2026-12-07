@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { ArrowRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react";
-import { BrandMark } from "@/components/shell/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -102,12 +102,7 @@ export function SignInCard({
   return (
     <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
       <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-        <div className="inline-flex items-center gap-2.5">
-          <BrandMark size={26} />
-          <span className="text-sm font-semibold tracking-tight text-fg-primary">
-            DemandFlow Meet
-          </span>
-        </div>
+        <BrandWordmark iconSize={26} />
 
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
@@ -136,10 +131,10 @@ export function SignInCard({
                 <BrandMark size={38} />
               </div>
               <h1 className="text-xl font-semibold tracking-[-0.025em] text-fg-primary">
-                Sign in to DemandFlow Meet
+                Sign in to DemandFlow Connect
               </h1>
-              <p className="mt-1 text-xs text-fg-secondary">
-                Calm command centre for campaign scheduling &amp; live sales meetings.
+              <p className="mt-1.5 text-xs font-medium tracking-[-0.01em] text-fg-secondary">
+                One Platform. Every Meeting. Every Opportunity.
               </p>
             </div>
 

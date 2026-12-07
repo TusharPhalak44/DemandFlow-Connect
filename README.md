@@ -1,6 +1,8 @@
-# DemandFlow Meet
+# DemandFlow Connect
 
-**Calm Command Centre** — internal campaign booking desk and external AI-powered meeting rooms for TaRaj Global.
+**One Platform. Every Meeting. Every Opportunity.**
+
+Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj Global**.
 
 ## Key Routes
 
@@ -70,7 +72,7 @@ npm run build
 
 1. Build and push the container using the included multi-stage `Dockerfile`:
    ```bash
-   gcloud builds submit --tag gcr.io/<PROJECT_ID>/demandflow-meet
+   gcloud builds submit --tag gcr.io/<PROJECT_ID>/demandflow-connect
    ```
 2. Run database migrations against Cloud SQL:
    ```bash
@@ -78,11 +80,11 @@ npm run build
    ```
 3. Deploy to Cloud Run:
    ```bash
-   gcloud run deploy demandflow-meet \
-     --image gcr.io/<PROJECT_ID>/demandflow-meet \
+   gcloud run deploy demandflow-connect \
+     --image gcr.io/<PROJECT_ID>/demandflow-connect \
      --platform managed \
      --region asia-south1 \
      --allow-unauthenticated \
-     --set-env-vars "DEV_LOGIN=false,EMAIL_FROM=DemandFlow Meet <noreply@tarajglobal.io>" \
+     --set-env-vars "DEV_LOGIN=false,EMAIL_FROM=DemandFlow Connect <noreply@tarajglobal.io>" \
      --set-secrets "DATABASE_URL=DATABASE_URL:latest,AUTH_SECRET=AUTH_SECRET:latest,AUTH_GOOGLE_ID=AUTH_GOOGLE_ID:latest,AUTH_GOOGLE_SECRET=AUTH_GOOGLE_SECRET:latest,RESEND_API_KEY=RESEND_API_KEY:latest"
    ```

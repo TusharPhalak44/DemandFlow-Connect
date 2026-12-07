@@ -128,7 +128,7 @@ export function DesignSystemShowcase() {
                 <Badge variant="neutral">Zero hardcoded hex</Badge>
               </div>
               <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary sm:text-[28px]">
-                DemandFlow Meet Design System
+                DemandFlow Connect Design System
               </h1>
               <p className="mt-1 max-w-2xl text-sm text-fg-secondary">
                 Single source of truth for CSS tokens, 12-colour campaign palette, shadcn/ui

@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *, :root:not(.light), :root:not(.light) *));
 
 /* ==========================================================================
-   DemandFlow Meet — "Calm Command Centre" Design Tokens
+   DemandFlow Connect — "Calm Command Centre" Design Tokens
    Dark-first (:root / .dark) + Equally Polished Light Mode (.light)
    Zero hard-coded hex values permitted in React components.
    ========================================================================== */

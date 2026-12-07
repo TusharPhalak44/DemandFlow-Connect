@@ -1,4 +1,4 @@
-// DemandFlow Meet — Multi-tenant PostgreSQL Schema (Phase 1 Foundations + Clients & Campaigns)
+// DemandFlow Connect — Multi-tenant PostgreSQL Schema (Phase 1 Foundations + Clients & Campaigns)
 // Every domain table carries id (UUID), orgId, createdAt, updatedAt with @@index([orgId]).
 
 generator client {

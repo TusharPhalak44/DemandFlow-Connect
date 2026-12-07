@@ -8,9 +8,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
-  title: "DemandFlow Meet — Calm Command Centre",
-  description:
-    "Internal campaign booking desk and external AI-powered meeting rooms for high-velocity sales teams.",
+  title: "DemandFlow Connect",
+  description: "One Platform. Every Meeting. Every Opportunity.",
 };
 
 const themeInitScript = `

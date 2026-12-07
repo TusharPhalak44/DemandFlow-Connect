@@ -18,7 +18,7 @@ function collectTsxFiles(dir: string): string[] {
   return results;
 }
 
-describe("DemandFlow Meet Design System Tokens", () => {
+describe("DemandFlow Connect Design System Tokens", () => {
   it("defines 12 distinct campaign colours", () => {
     expect(CAMPAIGN_PALETTE).toHaveLength(12);
     const ids = new Set(CAMPAIGN_PALETTE.map((c) => c.id));

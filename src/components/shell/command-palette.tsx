@@ -295,7 +295,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
               <div className="flex items-center justify-between border-t border-border-subtle px-4 py-2 text-[11px] text-fg-tertiary">
                 <span>Navigate with ↑ ↓ · Enter to jump</span>
-                <span className="font-mono">DemandFlow Command</span>
+                <span className="font-mono">DemandFlow Connect</span>
               </div>
             </Command>
           </motion.div>

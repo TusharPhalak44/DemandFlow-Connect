@@ -187,7 +187,7 @@ export function Sidebar({
                       {currentWs.name}
                     </div>
                     <div className="truncate text-[11px] text-fg-tertiary">
-                      DemandFlow Meet
+                      DemandFlow Connect
                     </div>
                   </div>
                   <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-tertiary" strokeWidth={1.5} />

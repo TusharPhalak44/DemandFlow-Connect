@@ -23,7 +23,7 @@ const DEFAULT_WORKING_HOURS = {
 };
 
 async function main() {
-  console.log("Seeding DemandFlow Meet (Phase 1 Foundations)...");
+  console.log("Seeding DemandFlow Connect (Phase 1 Foundations)...");
 
   // 1. Organization
   const org = await prisma.organization.upsert({
@@ -31,13 +31,19 @@ async function main() {
     update: {
       name: "TaRaj Global",
       defaultTimezone: "Asia/Kolkata",
+      branding: {
+        productName: "DemandFlow Connect",
+        tagline: "One Platform. Every Meeting. Every Opportunity.",
+        accentToken: "--accent",
+      },
     },
     create: {
       name: "TaRaj Global",
       slug: "taraj-global",
       defaultTimezone: "Asia/Kolkata",
       branding: {
-        productName: "DemandFlow Meet",
+        productName: "DemandFlow Connect",
+        tagline: "One Platform. Every Meeting. Every Opportunity.",
         accentToken: "--accent",
       },
     },

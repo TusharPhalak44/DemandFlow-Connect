@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ClockAlert } from "lucide-react";
-import { BrandMark } from "@/components/shell/brand-mark";
+import { BrandWordmark } from "@/components/shell/brand-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,9 +34,8 @@ export function LinkExpiredView({
   return (
     <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
       <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="inline-flex items-center gap-2.5 text-sm font-semibold text-fg-primary">
-          <BrandMark size={26} />
-          <span>DemandFlow Meet</span>
+        <Link href="/">
+          <BrandWordmark iconSize={26} />
         </Link>
       </header>
 

@@ -1,4 +1,4 @@
-# DemandFlow Meet — Multi-stage Production Dockerfile (Cloud Run / Docker)
+# DemandFlow Connect — Multi-stage Production Dockerfile (Cloud Run / Docker)
 FROM node:22-alpine AS base
 WORKDIR /app
 

@@ -16,7 +16,7 @@ import {
   Sun,
   Video,
 } from "lucide-react";
-import { BrandMark } from "@/components/shell/brand-mark";
+import { BrandWordmark } from "@/components/shell/brand-mark";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,8 +114,7 @@ export function PublicBookingExperience({
           href="/"
           className="inline-flex items-center gap-2 text-xs font-medium text-fg-secondary transition-colors hover:text-fg-primary"
         >
-          <BrandMark size={24} />
-          <span className="font-semibold text-fg-primary">DemandFlow Meet</span>
+          <BrandWordmark iconSize={24} />
           <span className="hidden text-fg-tertiary sm:inline">· TaRaj Global</span>
         </Link>
 
@@ -178,7 +177,7 @@ export function PublicBookingExperience({
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Video className="h-4 w-4 shrink-0 text-live" strokeWidth={1.5} />
-                      <span>DemandFlow Video Room · Lobby enabled</span>
+                      <span>DemandFlow Connect Room · Lobby enabled</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Globe className="h-4 w-4 shrink-0 text-fg-tertiary" strokeWidth={1.5} />
@@ -472,7 +471,7 @@ export function PublicBookingExperience({
                         You&apos;re booked with {host.name}
                       </h2>
                       <p className="mt-1 max-w-md text-xs text-fg-secondary">
-                        A calendar invitation and private DemandFlow Video Room link have been
+                        A calendar invitation and private DemandFlow Connect Room link have been
                         emailed to{" "}
                         <span className="font-medium text-fg-primary">
                           {guestEmail || "your inbox"}
@@ -524,6 +523,12 @@ export function PublicBookingExperience({
           </div>
         </PageTransition>
       </main>
+
+      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 pb-6 text-center text-[11px] text-fg-tertiary sm:px-6">
+        <span className="font-medium text-fg-secondary">DemandFlow Connect</span>
+        <span aria-hidden="true">·</span>
+        <span>One Platform. Every Meeting. Every Opportunity.</span>
+      </footer>
     </div>
   );
 }
