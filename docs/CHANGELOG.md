@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — Phase 2b: Google Calendar Integration & UTC Slot Engine
+
+### Added
+- **Database Schema & Kernel-Level Double-Booking Lock**: Added `CalendarConnection`, `BusyBlock`, `SlotHold` (`@@unique([hostUserId, startAt, endAt])`), and `Booking` models with PostgreSQL `btree_gist` exclusion constraint (`booking_no_overlap_per_host`) preventing overlapping `CONFIRMED` bookings per host.
+- **AES-256-GCM Refresh Token Encryption (`src/features/calendar/server/token-crypto.ts`)**: Encrypts per-rep Google OAuth refresh tokens at rest with random 12-byte IVs and auth tags (`token-crypto.test.ts`).
+- **Pure UTC `computeSlots()` Engine (`src/features/scheduling/lib/compute-slots.ts`)**: Deterministic UTC availability math combining working hours, buffers, min notice, max days ahead, daily cap per rep, blackout dates, Google busy blocks, confirmed bookings, and active 5-minute holds; renders in viewer's timezone with full US (`America/New_York`), India (`Asia/Kolkata`), and UK (`Europe/London`) DST transition unit tests (`compute-slots.test.ts`).
+- **Google Calendar OAuth, 10m Cache, Webhook & Polling Sync**: Narrow scopes (`calendar.freebusy` + `calendar.events`), batched `freeBusy.query` (up to 50 calendars) cached in `BusyBlock` for 10 minutes, `/api/integrations/google/connect` & `/callback`, `/api/webhooks/google-calendar`, `/api/cron/calendar-sync`, graceful revoked-token (`REVOKED`) handling, and Settings Integrations UI.
+- **Live Agent Slot Picker (`/book/[bookingSlug]`)**: Wired to real computed slots, live viewer timezone selector, real 5-minute Postgres `SlotHold` countdown (`/api/campaigns/[slug]/holds`), live pre-confirm `freeBusy.query` re-check, duplicate prospect detection, atomic booking creation (`/api/campaigns/[slug]/bookings`), and Google Calendar `events.insert` with prospect invited.
+
 ## 2026-12-08 — Brand Identity: DemandFlow Connect
 
 ### Changed
