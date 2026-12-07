@@ -129,9 +129,24 @@ export async function fetchGooglePrimaryCalendarEmail(accessToken: string): Prom
   const res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!res.ok) return null;
-  const data = (await res.json()) as { id?: string };
-  return data.id ?? null;
+  if (res.ok) {
+    const data = (await res.json()) as { id?: string };
+    if (data.id) return data.id;
+  }
+
+  // Fallback using calendar.events narrow scope: events.list returns primary calendar email in `summary`
+  const eventsRes = await fetch(
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=1",
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+  if (eventsRes.ok) {
+    const data = (await eventsRes.json()) as { summary?: string };
+    if (data.summary && data.summary.includes("@")) return data.summary;
+  }
+
+  return null;
 }
 
 export interface FreeBusyPeriod {

@@ -29,22 +29,41 @@ const SEED_ACCOUNTS: SeedAccount[] = [
   { email: "viewer@vantascale.io", name: "Maya Lin", role: "CLIENT_VIEWER", avatarColor: 3 },
 ];
 
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  NotInvited:
+    "This Google account isn't invited to TaRaj Global yet. Ask a workspace admin to add your email under Settings → Team.",
+  AccountDisabled:
+    "This account has been disabled. Contact a TaRaj Global workspace admin to restore access.",
+  AccessDenied:
+    "Access denied. Only invited workspace members can sign in.",
+  OAuthAccountNotLinked:
+    "This email is already registered with a different sign-in method. Try signing in with your work email.",
+  Configuration:
+    "Authentication is temporarily misconfigured on the server. Check the server logs and Auth.js environment variables.",
+};
+
 export function SignInCard({
   googleEnabled,
   resendEnabled,
   devLoginEnabled,
   callbackUrl = "/",
+  authError,
 }: {
   googleEnabled: boolean;
   resendEnabled: boolean;
   devLoginEnabled: boolean;
   callbackUrl?: string;
+  authError?: string;
 }) {
   const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = React.useState("");
   const [loadingKey, setLoadingKey] = React.useState<string | null>(null);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(() =>
+    authError
+      ? (AUTH_ERROR_MESSAGES[authError] ?? "Sign-in could not be completed. Please try again.")
+      : null,
+  );
 
   const handleGoogleSignIn = async () => {
     setLoadingKey("google");

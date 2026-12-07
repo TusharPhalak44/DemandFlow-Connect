@@ -47,6 +47,13 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 
 ---
 
+## Known issues
+
+- **Google sign-in**: Google OAuth sign-in can show an Auth.js "Server configuration" error in some local setups; keep using `DEV_LOGIN=true` seeded-role sign-in for local development for now. We'll revisit and finalize Google OAuth later.
+- **Live Google Calendar E2E test**: Connecting a live Google Calendar account (and running the end-to-end busy-block + invite creation test against Google) is pending Google Cloud OAuth Testing-mode test-user setup. We'll finish that verification later.
+
+---
+
 ## Verification Commands
 
 ```bash

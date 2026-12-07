@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import {
   AssignmentMode,
   CampaignMemberRole,
@@ -9,6 +11,13 @@ import {
   Role,
   UserStatus,
 } from "@prisma/client";
+
+if (!process.env.DATABASE_URL) {
+  const envLocalPath = path.resolve(process.cwd(), ".env.local");
+  if (fs.existsSync(envLocalPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(envLocalPath);
+  }
+}
 
 const prisma = new PrismaClient();
 
@@ -58,6 +67,14 @@ async function main() {
       role: Role.ADMIN,
       timezone: "Asia/Kolkata",
       avatarColor: 1,
+    },
+    {
+      email: "falaktushar8@gmail.com",
+      name: "Tushar Phalak",
+      title: "Founder & Workspace Admin",
+      role: Role.ADMIN,
+      timezone: "Asia/Kolkata",
+      avatarColor: 5,
     },
     {
       email: "kavya@tarajglobal.io",
@@ -131,6 +148,7 @@ async function main() {
   }
 
   const adminId = usersByEmail.get("tushar@tarajglobal.io")!.id;
+  const ownerGmailId = usersByEmail.get("falaktushar8@gmail.com")!.id;
   const managerId = usersByEmail.get("kavya@tarajglobal.io")!.id;
   const arjunId = usersByEmail.get("arjun.mehta@tarajglobal.io")!.id;
   const priyaId = usersByEmail.get("priya.nair@tarajglobal.io")!.id;
@@ -314,6 +332,9 @@ async function main() {
     const memberships = [
       { userId: arjunId, memberRole: CampaignMemberRole.REP },
       { userId: priyaId, memberRole: CampaignMemberRole.REP },
+      ...(camp.code === "1010-02"
+        ? [{ userId: ownerGmailId, memberRole: CampaignMemberRole.REP }]
+        : []),
       { userId: rohanId, memberRole: CampaignMemberRole.AGENT },
     ];
     for (const m of memberships) {

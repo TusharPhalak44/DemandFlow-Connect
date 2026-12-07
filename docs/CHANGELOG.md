@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Auth.js Adapter Fix & README Known Issues
+
+### Fixed & Documented
+- **Auth.js Prisma Adapter & Uninvited User Guard (`src/features/auth/server/adapter.ts`, `src/auth.ts`, `src/auth.config.ts`)**: Wrapped `PrismaAdapter` to map Auth.js `image` ↔ Prisma `avatarUrl` (fixing `Unknown argument 'image'`) and added invite-only OAuth sign-in guard redirecting unknown emails cleanly to `/signin?error=NotInvited` with unit tests (`adapter.test.ts`).
+- **Google Primary Calendar Fallback (`src/features/calendar/server/google-client.ts`)**: Added `events.list` summary fallback for resolving primary calendar email under narrow scopes.
+- **Documentation (`README.md`, `.env.example`)**: Added "Known issues" section documenting pending Google OAuth / live Google Calendar E2E verification and continuing local dev with `DEV_LOGIN=true`; documented `AUTH_URL` and `AUTH_TRUST_HOST` in `.env.example`.
+
 ## 2026-12-08 — Phase 2b: Google Calendar Integration & UTC Slot Engine
 
 ### Added

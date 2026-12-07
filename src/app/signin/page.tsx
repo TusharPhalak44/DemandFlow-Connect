@@ -4,7 +4,7 @@ import { SignInCard } from "@/features/auth/components/sign-in-card";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const googleEnabled = Boolean(
@@ -19,6 +19,7 @@ export default async function SignInPage({
       resendEnabled={resendEnabled}
       devLoginEnabled={devLoginEnabled}
       callbackUrl={params.callbackUrl ?? "/"}
+      authError={params.error}
     />
   );
 }

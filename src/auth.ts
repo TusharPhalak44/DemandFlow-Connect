@@ -2,11 +2,14 @@ import NextAuth, { type NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import Credentials from "next-auth/providers/credentials";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { Role, UserStatus } from "@prisma/client";
 import { authConfig } from "@/auth.config";
 import { getPrisma } from "@/lib/db";
 import { isDevLoginEnabled } from "@/features/auth/lib/dev-login";
+import {
+  checkOAuthSignInEligibility,
+  createDemandFlowAdapter,
+} from "@/features/auth/server/adapter";
 import type { AppRole } from "@/features/auth/lib/roles";
 
 export { isDevLoginEnabled };
@@ -154,19 +157,50 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const prisma = getPrisma();
   const config: NextAuthConfig = {
     ...authConfig,
-    adapter: PrismaAdapter(prisma),
+    adapter: createDemandFlowAdapter(prisma),
     providers,
     callbacks: {
       ...authConfig.callbacks,
+      async signIn({ user, account, profile }) {
+        if (account?.provider === "dev-role") {
+          return true;
+        }
+        try {
+          const email =
+            user?.email ??
+            (typeof profile?.email === "string" ? profile.email : null);
+          const name =
+            user?.name ??
+            (typeof profile?.name === "string" ? profile.name : null);
+          const image =
+            user?.image ??
+            (typeof (profile as { picture?: unknown } | undefined)?.picture === "string"
+              ? ((profile as { picture?: string }).picture ?? null)
+              : null);
+
+          return await checkOAuthSignInEligibility(prisma, {
+            email,
+            name,
+            image,
+          });
+        } catch (err) {
+          console.error("[auth] signIn callback error:", err);
+          return "/signin?error=AccessDenied";
+        }
+      },
       async jwt({ token, user }) {
         if (user?.id && user.email) {
-          const hydrated = await ensureUserHasOrganization(user.id, user.email, user.name);
-          if (hydrated?.orgId) {
-            token.userId = hydrated.id;
-            token.orgId = hydrated.orgId;
-            token.role = hydrated.role;
-            token.timezone = hydrated.timezone;
-            token.avatarColor = hydrated.avatarColor;
+          try {
+            const hydrated = await ensureUserHasOrganization(user.id, user.email, user.name);
+            if (hydrated?.orgId) {
+              token.userId = hydrated.id;
+              token.orgId = hydrated.orgId;
+              token.role = hydrated.role;
+              token.timezone = hydrated.timezone;
+              token.avatarColor = hydrated.avatarColor;
+            }
+          } catch (err) {
+            console.error("[auth] jwt hydration error:", err);
           }
         }
         return token;
