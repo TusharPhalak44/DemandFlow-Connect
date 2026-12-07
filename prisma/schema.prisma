@@ -86,6 +86,24 @@ enum BookingStatus {
   COMPLETED
 }
 
+enum ReminderType {
+  REMINDER_24H
+  REMINDER_1H
+}
+
+enum ReminderRecipientRole {
+  PROSPECT
+  REP
+}
+
+enum ReminderStatus {
+  PENDING
+  PROCESSING
+  SENT
+  SKIPPED
+  FAILED
+}
+
 model Organization {
   id              String   @id @default(uuid()) @db.Uuid
   name            String
@@ -108,6 +126,7 @@ model Organization {
   busyBlocks          BusyBlock[]
   slotHolds           SlotHold[]
   bookings            Booking[]
+  bookingReminders    BookingReminder[]
 }
 
 model User {
@@ -426,28 +445,60 @@ model SlotHold {
 }
 
 model Booking {
-  id            String        @id @default(uuid()) @db.Uuid
-  orgId         String        @db.Uuid
-  campaignId    String?       @db.Uuid
-  hostUserId    String        @db.Uuid
-  bookedByUserId String?      @db.Uuid
-  contactId     String        @db.Uuid
-  startAt       DateTime
-  endAt         DateTime
-  status        BookingStatus @default(CONFIRMED)
-  intakeAnswers Json          @default("{}")
-  googleEventId String?
-  manageToken   String        @unique
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                 String        @id @default(uuid()) @db.Uuid
+  orgId              String        @db.Uuid
+  campaignId         String?       @db.Uuid
+  hostUserId         String        @db.Uuid
+  bookedByUserId     String?       @db.Uuid
+  contactId          String        @db.Uuid
+  startAt            DateTime
+  endAt              DateTime
+  status             BookingStatus @default(CONFIRMED)
+  intakeAnswers      Json          @default("{}")
+  prospectTimezone   String        @default("Asia/Kolkata")
+  cancellationReason String?       @db.Text
+  cancelledAt        DateTime?
+  outcomeNotes       String?       @db.Text
+  rescheduleCount    Int           @default(0)
+  icsSequence        Int           @default(0)
+  googleEventId      String?
+  manageToken        String        @unique
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  campaign     Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  host         User         @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
-  bookedBy     User?        @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
-  contact      Contact      @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  host         User              @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
+  bookedBy     User?             @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
+  contact      Contact           @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  reminders    BookingReminder[]
 
   @@index([orgId])
   @@index([orgId, hostUserId, startAt, endAt])
   @@index([orgId, campaignId, contactId])
+  @@index([orgId, startAt])
+}
+
+model BookingReminder {
+  id                String                @id @default(uuid()) @db.Uuid
+  orgId             String                @db.Uuid
+  bookingId         String                @db.Uuid
+  reminderType      ReminderType
+  recipientRole     ReminderRecipientRole
+  recipientEmail    String
+  recipientTimezone String                @default("Asia/Kolkata")
+  scheduledFor      DateTime
+  sentAt            DateTime?
+  status            ReminderStatus        @default(PENDING)
+  providerMessageId String?
+  lastError         String?               @db.Text
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, reminderType, recipientRole, scheduledFor])
+  @@index([orgId])
+  @@index([status, scheduledFor])
 }

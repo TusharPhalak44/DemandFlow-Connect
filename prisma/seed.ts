@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   AssignmentMode,
+  BookingStatus,
   CampaignMemberRole,
   CampaignStatus,
   CampaignType,
@@ -280,6 +281,8 @@ async function main() {
     },
   ];
 
+  const campaignsByCode = new Map<string, { id: string; clientId: string }>();
+
   for (const camp of seedCampaigns) {
     const clientId = clientsByCode.get(camp.clientCode)!.id;
     const campaign = await prisma.campaign.upsert({
@@ -302,6 +305,7 @@ async function main() {
         colorId: camp.colorId,
       },
     });
+    campaignsByCode.set(camp.code, { id: campaign.id, clientId });
 
     await prisma.campaignRules.upsert({
       where: { campaignId: campaign.id },
@@ -328,14 +332,16 @@ async function main() {
       },
     });
 
-    // Assign Reps + Agent
+    // Assign Reps + Agent (Rohan is assigned to 1010-02 and 1024-01 so Agent RBAC scoping is visible)
     const memberships = [
       { userId: arjunId, memberRole: CampaignMemberRole.REP },
       { userId: priyaId, memberRole: CampaignMemberRole.REP },
       ...(camp.code === "1010-02"
         ? [{ userId: ownerGmailId, memberRole: CampaignMemberRole.REP }]
         : []),
-      { userId: rohanId, memberRole: CampaignMemberRole.AGENT },
+      ...(camp.code === "1010-02" || camp.code === "1024-01"
+        ? [{ userId: rohanId, memberRole: CampaignMemberRole.AGENT }]
+        : []),
     ];
     for (const m of memberships) {
       await prisma.campaignMember.upsert({
@@ -355,6 +361,16 @@ async function main() {
         },
       });
     }
+    if (camp.code !== "1010-02" && camp.code !== "1024-01") {
+      await prisma.campaignMember.deleteMany({
+        where: {
+          orgId: org.id,
+          campaignId: campaign.id,
+          userId: rohanId,
+          memberRole: CampaignMemberRole.AGENT,
+        },
+      });
+    }
 
     // Seed default intake fields if none exist for this campaign
     const existingFields = await prisma.intakeField.count({
@@ -370,6 +386,144 @@ async function main() {
           { orgId: org.id, campaignId: campaign.id, label: "Qualification Notes", type: IntakeFieldType.TEXTAREA, required: false, order: 5 },
         ],
       });
+    }
+  }
+
+  // 4b. Seed realistic contacts & bookings across campaigns for Agent Dashboard & Master Calendar
+  const nowUtc = new Date();
+  const baseDay = new Date(
+    Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate(), 0, 0, 0),
+  );
+  const utcAt = (dayOffset: number, hour: number, minute = 0) =>
+    new Date(baseDay.getTime() + dayOffset * 86400_000 + hour * 3600_000 + minute * 60_000);
+
+  const seedBookings = [
+    {
+      manageToken: "seed-dfc-b1",
+      campaignCode: "1010-02",
+      hostUserId: arjunId,
+      bookedByUserId: rohanId,
+      contactName: "Vikram Malhotra",
+      contactEmail: "vikram@kinetixcloud.io",
+      company: "Kinetix Cloud",
+      title: "VP Infrastructure",
+      prospectTimezone: "Asia/Kolkata",
+      startAt: utcAt(0, 6, 30), // 12:00 IST today
+      endAt: utcAt(0, 7, 0),
+      status: BookingStatus.CONFIRMED,
+    },
+    {
+      manageToken: "seed-dfc-b2",
+      campaignCode: "1024-01",
+      hostUserId: priyaId,
+      bookedByUserId: rohanId,
+      contactName: "Hannah Lindqvist",
+      contactEmail: "hannah@nordicpay.eu",
+      company: "NordicPay",
+      title: "Chief Financial Officer",
+      prospectTimezone: "Europe/London",
+      startAt: utcAt(0, 10, 0), // 15:30 IST / 10:00 GMT today
+      endAt: utcAt(0, 10, 45),
+      status: BookingStatus.CONFIRMED,
+    },
+    {
+      manageToken: "seed-dfc-b3",
+      campaignCode: "1042-01",
+      hostUserId: arjunId,
+      bookedByUserId: adminId,
+      contactName: "Dr. Elena Vasquez",
+      contactEmail: "elena@aureliabio.com",
+      company: "Aurelia Bio",
+      title: "Head of Clinical Ops",
+      prospectTimezone: "America/New_York",
+      startAt: utcAt(1, 14, 0), // Tomorrow
+      endAt: utcAt(1, 14, 30),
+      status: BookingStatus.CONFIRMED,
+    },
+    {
+      manageToken: "seed-dfc-b4",
+      campaignCode: "1055-01",
+      hostUserId: priyaId,
+      bookedByUserId: adminId,
+      contactName: "Lukas Weber",
+      contactEmail: "lukas@rheinlogistik.de",
+      company: "RheinLogistik",
+      title: "Director of Fleet Ops",
+      prospectTimezone: "Europe/London",
+      startAt: utcAt(2, 9, 30),
+      endAt: utcAt(2, 10, 0),
+      status: BookingStatus.CONFIRMED,
+    },
+    {
+      manageToken: "seed-dfc-b5",
+      campaignCode: "1010-02",
+      hostUserId: priyaId,
+      bookedByUserId: rohanId,
+      contactName: "Nikhil Joshi",
+      contactEmail: "nikhil@stratosdata.io",
+      company: "Stratos Data",
+      title: "CTO",
+      prospectTimezone: "Asia/Kolkata",
+      startAt: utcAt(-1, 8, 0), // Yesterday — completed
+      endAt: utcAt(-1, 8, 30),
+      status: BookingStatus.COMPLETED,
+    },
+  ];
+
+  for (const sb of seedBookings) {
+    const campInfo = campaignsByCode.get(sb.campaignCode);
+    if (!campInfo) continue;
+
+    let contact = await prisma.contact.findFirst({
+      where: { orgId: org.id, clientId: campInfo.clientId, email: sb.contactEmail },
+    });
+    if (!contact) {
+      contact = await prisma.contact.create({
+        data: {
+          orgId: org.id,
+          clientId: campInfo.clientId,
+          name: sb.contactName,
+          email: sb.contactEmail,
+          title: `${sb.title} · ${sb.company}`,
+        },
+      });
+    }
+
+    const existingBooking = await prisma.booking.findUnique({
+      where: { manageToken: sb.manageToken },
+    });
+    if (!existingBooking) {
+      // Check no overlapping confirmed booking for this host before creating
+      const overlap = await prisma.booking.findFirst({
+        where: {
+          orgId: org.id,
+          hostUserId: sb.hostUserId,
+          status: BookingStatus.CONFIRMED,
+          startAt: { lt: sb.endAt },
+          endAt: { gt: sb.startAt },
+        },
+      });
+      if (!overlap) {
+        await prisma.booking.create({
+          data: {
+            orgId: org.id,
+            campaignId: campInfo.id,
+            hostUserId: sb.hostUserId,
+            bookedByUserId: sb.bookedByUserId,
+            contactId: contact.id,
+            startAt: sb.startAt,
+            endAt: sb.endAt,
+            status: sb.status,
+            prospectTimezone: sb.prospectTimezone,
+            intakeAnswers: {
+              "Prospect Name": sb.contactName,
+              Company: sb.company,
+              "Work Email": sb.contactEmail,
+            },
+            manageToken: sb.manageToken,
+          },
+        });
+      }
     }
   }
 
