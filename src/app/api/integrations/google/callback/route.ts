@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { requireRole } from "@/features/auth/server/permissions";
 import { connectGoogleCalendarFromCallback } from "@/features/calendar/server/calendar-service";
-import { OAUTH_STATE_COOKIE } from "@/app/api/integrations/google/connect/route";
+import { OAUTH_STATE_COOKIE } from "@/features/calendar/server/google-client";
 
 export async function GET(request: NextRequest) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";

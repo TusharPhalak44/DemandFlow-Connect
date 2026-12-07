@@ -1,3 +1,5 @@
+export const OAUTH_STATE_COOKIE = "dfc_gcal_state";
+
 export const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.freebusy",
   "https://www.googleapis.com/auth/calendar.events",

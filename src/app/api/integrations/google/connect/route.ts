@@ -3,11 +3,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { requireRole } from "@/features/auth/server/permissions";
 import {
+  OAUTH_STATE_COOKIE,
   buildGoogleCalendarAuthUrl,
   isGoogleCalendarOAuthConfigured,
 } from "@/features/calendar/server/google-client";
-
-export const OAUTH_STATE_COOKIE = "dfc_gcal_state";
 
 export async function GET() {
   const session = await auth();
