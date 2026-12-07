@@ -65,6 +65,27 @@ enum IntakeFieldType {
   CHECKBOX
 }
 
+enum CalendarProvider {
+  GOOGLE
+  MICROSOFT
+  ICS
+}
+
+enum CalendarConnectionStatus {
+  CONNECTED
+  REVOKED
+  ERROR
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  RESCHEDULED
+  CANCELLED
+  NO_SHOW
+  COMPLETED
+}
+
 model Organization {
   id              String   @id @default(uuid()) @db.Uuid
   name            String
@@ -83,6 +104,10 @@ model Organization {
   campaignMembers     CampaignMember[]
   intakeFields        IntakeField[]
   campaignSlugHistory CampaignSlugHistory[]
+  calendarConnections CalendarConnection[]
+  busyBlocks          BusyBlock[]
+  slotHolds           SlotHold[]
+  bookings            Booking[]
 }
 
 model User {
@@ -105,9 +130,15 @@ model User {
   accounts        Account[]
   sessions        Session[]
   auditLogs       AuditLog[]       @relation("AuditActor")
-  ownedClients    Client[]         @relation("ClientLeadOwner")
-  managedClients  Client[]         @relation("ClientManager")
-  campaignMembers CampaignMember[]
+  ownedClients        Client[]             @relation("ClientLeadOwner")
+  managedClients      Client[]             @relation("ClientManager")
+  campaignMembers     CampaignMember[]
+  calendarConnections CalendarConnection[]
+  busyBlocks          BusyBlock[]
+  hostedSlotHolds     SlotHold[]           @relation("SlotHoldHost")
+  createdSlotHolds    SlotHold[]           @relation("SlotHoldAgent")
+  hostedBookings      Booking[]            @relation("BookingHost")
+  bookedBookings      Booking[]            @relation("BookingAgent")
 
   @@index([orgId])
 }
@@ -208,6 +239,7 @@ model Contact {
 
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  bookings     Booking[]
 
   @@index([orgId])
   @@index([orgId, email])
@@ -236,6 +268,8 @@ model Campaign {
   members      CampaignMember[]
   intakeFields IntakeField[]
   slugHistory  CampaignSlugHistory[]
+  slotHolds    SlotHold[]
+  bookings     Booking[]
 
   @@unique([orgId, code])
   @@index([orgId])
@@ -316,4 +350,104 @@ model IntakeField {
 
   @@index([orgId])
   @@index([campaignId, order])
+}
+
+model CalendarConnection {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  orgId                 String                   @db.Uuid
+  userId                String                   @db.Uuid
+  provider              CalendarProvider         @default(GOOGLE)
+  accountEmail          String?
+  encryptedRefreshToken String?                  @db.Text
+  refreshTokenIv        String?
+  refreshTokenTag       String?
+  calendarIds           Json                     @default("[\"primary\"]")
+  icsUrl                String?
+  watchChannelId        String?                  @unique
+  watchResourceId       String?
+  watchExpiresAt        DateTime?
+  syncToken             String?
+  status                CalendarConnectionStatus @default(CONNECTED)
+  lastSyncedAt          DateTime?
+  lastError             String?                  @db.Text
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  busyBlocks   BusyBlock[]
+
+  @@unique([orgId, userId, provider])
+  @@index([orgId])
+  @@index([watchExpiresAt])
+}
+
+model BusyBlock {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @db.Uuid
+  connectionId  String   @db.Uuid
+  userId        String   @db.Uuid
+  startAt       DateTime
+  endAt         DateTime
+  sourceEventId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  organization Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  connection   CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, userId, startAt, endAt])
+  @@index([connectionId])
+}
+
+model SlotHold {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @db.Uuid
+  campaignId   String   @db.Uuid
+  hostUserId   String   @db.Uuid
+  heldByUserId String   @db.Uuid
+  startAt      DateTime
+  endAt        DateTime
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  host         User         @relation("SlotHoldHost", fields: [hostUserId], references: [id], onDelete: Cascade)
+  heldBy       User         @relation("SlotHoldAgent", fields: [heldByUserId], references: [id], onDelete: Cascade)
+
+  @@unique([hostUserId, startAt, endAt])
+  @@index([orgId])
+  @@index([expiresAt])
+  @@index([campaignId, startAt])
+}
+
+model Booking {
+  id            String        @id @default(uuid()) @db.Uuid
+  orgId         String        @db.Uuid
+  campaignId    String?       @db.Uuid
+  hostUserId    String        @db.Uuid
+  bookedByUserId String?      @db.Uuid
+  contactId     String        @db.Uuid
+  startAt       DateTime
+  endAt         DateTime
+  status        BookingStatus @default(CONFIRMED)
+  intakeAnswers Json          @default("{}")
+  googleEventId String?
+  manageToken   String        @unique
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  host         User         @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
+  bookedBy     User?        @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
+  contact      Contact      @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  @@index([orgId])
+  @@index([orgId, hostUserId, startAt, endAt])
+  @@index([orgId, campaignId, contactId])
 }
