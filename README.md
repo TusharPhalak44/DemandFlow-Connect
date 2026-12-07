@@ -10,6 +10,9 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 | :--- | :--- | :--- |
 | `/signin` | Public | Google Workspace sign-in, Resend email magic link, and local RBAC role switcher |
 | `/` | Authenticated | Home Dashboard bento grid (Today's meetings, Bookings by campaign, KPIs, MoMs, Follow-ups) |
+| `/agent` | `AGENT`, `REP`, `MANAGER`, `ADMIN` | Agent Dashboard (my campaigns with booking links, today's bookings, stats, recent activity; agents scoped strictly to assigned campaigns) |
+| `/calendar` | Authenticated | Master Campaign Calendar (Day/Week/Month views, campaign colours, filters, Booking Detail Side Sheet; managers scoped to managed clients) |
+| `/booking/manage/[token]` | Public (signed expiring token) | Self-service booking reschedule & cancel page linked from confirmation/reminder emails |
 | `/settings` | `ADMIN` only (403 for other roles) | Team management (invite users, assign roles, remove members) + AuditLog |
 | `/design-system` | Public | Complete Calm Command Centre token & component showcase (Dark/Light) |
 | `/book/1010-02-x7k2p` | Authenticated | Agent Slot Picker (density strip, rep-hover slot grid, 5m ring hold, intake form) |

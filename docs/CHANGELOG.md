@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-08 — Phase 2c: Agent Dashboard, Master Calendar, Booking Lifecycle & Emails
+
+### Added
+- **Schema & Idempotent Reminder Queue (`prisma/schema.prisma`)**: Extended `Booking` (`prospectTimezone`, `cancellationReason`, `cancelledAt`, `outcomeNotes`, `rescheduleCount`, `icsSequence`) and added `BookingReminder` with `@@unique([bookingId, reminderType, recipientRole, scheduledFor])` for database-enforced reminder idempotency.
+- **Agent Dashboard (`/agent`)**: Role-scoped Agent Desk with My Booking Stats KPI strip, My Campaigns (with copy + direct `/book/[bookingSlug]` links), Today's & Upcoming Bookings, Recent Activity `AuditLog`, and strict RBAC so `AGENT` sees only assigned campaigns.
+- **Master Campaign Calendar (`/calendar`, `/api/calendar/bookings`)**: Live Postgres-backed Day / Week / Month views with campaign palette colours (`--camp-1`..`--camp-12`), live now-line, Client / Campaign / Rep / Status filters, strict `CAMPAIGN_MANAGER` client scoping (`client.managerId === actor.id`), and slide-over **Booking Detail Side Sheet**.
+- **Booking Lifecycle & Public Signed Email Links (`/booking/manage/[token]`)**: Reschedule (re-checking availability + Google free/busy + Postgres GiST lock), Cancel, Mark Completed, and Mark No-show from both the Side Sheet and HMAC-SHA256 signed expiring email links; syncs updates/deletions to Google Calendar (`PATCH`/`DELETE`) when connected and logs every action to `AuditLog`.
+- **Branded Emails & Idempotent Reminder Cron (`/api/cron/reminders`)**: Resend + React Email (`@react-email/components`) confirmation, 24h & 1h reminders, reschedule, and cancel notices with RFC 5545 `.ics` attachments (`REQUEST` / `CANCEL`), dev console preview fallback when `RESEND_API_KEY` is missing, atomic `PENDING -> PROCESSING -> SENT` claim lock, and recipient-timezone formatting across DST.
+- **Automated Tests**: Added `manage-token.test.ts`, `ics.test.ts`, `reminder-timing.test.ts`, and `reschedule-conflict.test.ts` (54/54 tests across 14 suites).
+
 ## 2026-12-08 — Auth.js Adapter Fix & README Known Issues
 
 ### Fixed & Documented
