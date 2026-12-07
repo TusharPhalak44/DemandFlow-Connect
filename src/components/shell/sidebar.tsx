@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Globe,
+  Headphones,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -49,6 +50,7 @@ interface NavItem {
 
 const PRIMARY_NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard, shortcut: "G D" },
+  { label: "Agent Desk", href: "/agent", icon: Headphones, shortcut: "G A" },
   { label: "Clients", href: "/clients", icon: Building2, badge: "5", shortcut: "G L" },
   { label: "Campaigns", href: "/campaigns", icon: Megaphone, badge: "4", shortcut: "G P" },
   { label: "Calendar", href: "/calendar", icon: Calendar, shortcut: "G C" },

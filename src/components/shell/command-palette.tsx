@@ -103,6 +103,20 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-fg-tertiary [&_[cmdk-group-heading]]:uppercase"
                 >
                   <Command.Item
+                    value="Open Agent Desk dashboard my campaigns today bookings"
+                    onSelect={() => runAction(() => router.push("/agent"))}
+                    className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <CalendarClock className="h-4 w-4 text-accent" strokeWidth={1.5} />
+                      <span>Open Agent Desk (/agent)</span>
+                    </span>
+                    <kbd className="rounded-sm border border-border-subtle bg-muted px-1.5 py-0.5 font-mono text-[10px] text-fg-tertiary">
+                      G A
+                    </kbd>
+                  </Command.Item>
+
+                  <Command.Item
                     value="Book for 1010-02 Enterprise Cloud Demo agent slot picker"
                     onSelect={() => runAction(() => router.push("/book/1010-02-x7k2p"))}
                     className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
