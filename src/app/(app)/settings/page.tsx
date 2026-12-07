@@ -4,6 +4,8 @@ import { AuthError, SETTINGS_ALLOWED_ROLES, requireRole } from "@/features/auth/
 import { AccessDenied } from "@/features/auth/components/access-denied";
 import { listOrgTeam } from "@/features/team/server/team-service";
 import { TeamManagement } from "@/features/team/components/team-management";
+import { listOrgCalendarConnections } from "@/features/calendar/server/calendar-service";
+import { isGoogleCalendarOAuthConfigured } from "@/features/calendar/server/google-client";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +18,18 @@ export default async function SettingsPage() {
 
   try {
     const actor = requireRole(session, SETTINGS_ALLOWED_ROLES);
-    const { users, auditLogs } = await listOrgTeam(session);
+    const [{ users, auditLogs }, calData] = await Promise.all([
+      listOrgTeam(session),
+      listOrgCalendarConnections(session),
+    ]);
 
     return (
       <TeamManagement
         currentUserId={actor.id}
         initialUsers={users}
         initialAuditLogs={auditLogs}
+        calendarConnections={calData.connections}
+        googleOAuthConfigured={isGoogleCalendarOAuthConfigured()}
       />
     );
   } catch (err) {

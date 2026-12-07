@@ -20,17 +20,25 @@ import {
   removeUserAction,
   updateUserRoleAction,
 } from "@/features/team/server/actions";
+import {
+  CalendarIntegrationsCard,
+  type CalendarConnectionItem,
+} from "@/features/calendar/components/calendar-integrations-card";
 
 export interface TeamManagementProps {
   currentUserId: string;
   initialUsers: TeamUserRecord[];
   initialAuditLogs: AuditLogEntry[];
+  calendarConnections: CalendarConnectionItem[];
+  googleOAuthConfigured: boolean;
 }
 
 export function TeamManagement({
   currentUserId,
   initialUsers,
   initialAuditLogs,
+  calendarConnections,
+  googleOAuthConfigured,
 }: TeamManagementProps) {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
@@ -350,6 +358,13 @@ export function TeamManagement({
             Remove
           </Button>
         )}
+      />
+
+      {/* Google Calendar Integrations */}
+      <CalendarIntegrationsCard
+        currentUserId={currentUserId}
+        oauthConfigured={googleOAuthConfigured}
+        connections={calendarConnections}
       />
 
       {/* Appearance + Recent Audit Log */}
