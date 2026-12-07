@@ -17,6 +17,7 @@ export const confirmBookingSchema = z.object({
   phone: z.string().trim().max(40).optional().default(""),
   notes: z.string().trim().max(4000).optional().default(""),
   intakeAnswers: z.record(z.string(), z.unknown()).optional().default({}),
+  prospectTimezone: z.string().trim().min(1).max(80).optional().default("Asia/Kolkata"),
   allowDuplicate: z.boolean().optional().default(false),
 });
 

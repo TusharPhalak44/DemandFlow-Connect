@@ -283,6 +283,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
             prospectEmail: email,
             phone,
             notes,
+            prospectTimezone: viewerTimezone,
             allowDuplicate,
           }),
         },

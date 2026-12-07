@@ -17,6 +17,12 @@ import {
   getBusyForReps,
   recheckRepFreeBusyLive,
 } from "@/features/calendar/server/calendar-service";
+import { sendBookingConfirmationEmails } from "@/features/emails/server/mailer";
+import { scheduleRemindersForBooking } from "@/features/reminders/server/reminder-service";
+import {
+  buildBookingManageUrl,
+  createBookingManageToken,
+} from "@/features/bookings/lib/manage-token";
 import {
   computeSlots,
   pickAssignedRep,
@@ -452,6 +458,7 @@ export async function confirmCampaignBooking(
           startAt,
           endAt,
           status: BookingStatus.CONFIRMED,
+          prospectTimezone: input.prospectTimezone || "Asia/Kolkata",
           intakeAnswers: {
             ...input.intakeAnswers,
             notes: input.notes,
@@ -499,6 +506,16 @@ export async function confirmCampaignBooking(
   // Write Google Calendar event with prospect invited (when rep has connected Google Calendar)
   const roomSlug = `dfc-${campaign.code.toLowerCase()}-${createdBooking.id.slice(0, 6)}`;
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  const signedManageToken = createBookingManageToken({
+    bookingId: createdBooking.id,
+    orgId: actor.orgId,
+    action: "manage",
+    recipientRole: "prospect",
+    recipientEmail: input.prospectEmail,
+    bookingEndAt: endAt,
+  });
+  const manageUrl = buildBookingManageUrl(signedManageToken);
+
   const googleResult = await createGoogleBookingEvent({
     orgId: actor.orgId,
     hostUserId: chosenRep.id,
@@ -509,7 +526,7 @@ export async function confirmCampaignBooking(
       input.phone ? `Phone: ${input.phone}` : null,
       input.notes ? `Notes: ${input.notes}` : null,
       `DemandFlow Connect Room: ${appUrl}/meetings`,
-      `Manage / Reschedule: ${appUrl}/booking/${createdBooking.manageToken}`,
+      `Manage / Reschedule: ${manageUrl}`,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -523,6 +540,39 @@ export async function confirmCampaignBooking(
       where: { id: createdBooking.id },
       data: { googleEventId: googleResult.googleEventId },
     });
+  }
+
+  // Schedule idempotent 24h & 1h reminders and send branded confirmation emails (+ .ics)
+  try {
+    await scheduleRemindersForBooking({
+      orgId: actor.orgId,
+      bookingId: createdBooking.id,
+      startAtUtc: startAt,
+      prospectName: input.prospectName,
+      prospectEmail: input.prospectEmail,
+      prospectTimezone: createdBooking.prospectTimezone,
+      repName: repRecord.name ?? repRecord.email,
+      repEmail: repRecord.email,
+      repTimezone: repRecord.timezone,
+    });
+    await sendBookingConfirmationEmails({
+      bookingId: createdBooking.id,
+      orgId: actor.orgId,
+      campaignCode: campaign.code,
+      campaignName: campaign.name,
+      clientName: campaign.client.name,
+      hostName: repRecord.name ?? repRecord.email,
+      hostEmail: repRecord.email,
+      hostTimezone: repRecord.timezone,
+      prospectName: input.prospectName,
+      prospectEmail: input.prospectEmail,
+      prospectTimezone: createdBooking.prospectTimezone,
+      startAt,
+      endAt,
+      icsSequence: createdBooking.icsSequence,
+    });
+  } catch (mailErr) {
+    console.error("[booking] confirmation email/reminder scheduling failed:", mailErr);
   }
 
   return {

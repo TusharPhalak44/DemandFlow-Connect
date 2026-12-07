@@ -6,9 +6,11 @@ import { requireRole, type SessionLike } from "@/features/auth/server/permission
 import { decryptToken, encryptToken } from "./token-crypto";
 import {
   GoogleTokenRevokedError,
+  deleteGoogleCalendarEvent,
   exchangeGoogleCode,
   fetchGooglePrimaryCalendarEmail,
   insertGoogleCalendarEvent,
+  patchGoogleCalendarEvent,
   queryGoogleFreeBusy,
   refreshGoogleAccessToken,
   watchGoogleCalendarEvents,
@@ -414,6 +416,98 @@ export async function createGoogleBookingEvent(params: {
         err instanceof Error
           ? `Booking saved, but Google Calendar sync failed: ${err.message}`
           : "Booking saved, but Google Calendar sync failed.",
+    };
+  }
+}
+
+export async function updateGoogleBookingEvent(params: {
+  orgId: string;
+  hostUserId: string;
+  googleEventId: string | null;
+  startUtc: Date;
+  endUtc: Date;
+  summary?: string;
+  description?: string;
+}): Promise<{ synced: boolean; warning?: string }> {
+  if (!params.googleEventId) {
+    return { synced: false };
+  }
+
+  const prisma = getPrisma();
+  const conn = await prisma.calendarConnection.findUnique({
+    where: {
+      orgId_userId_provider: {
+        orgId: params.orgId,
+        userId: params.hostUserId,
+        provider: CalendarProvider.GOOGLE,
+      },
+    },
+  });
+
+  if (!conn || conn.status !== CalendarConnectionStatus.CONNECTED) {
+    return { synced: false, warning: "Google Calendar not connected — updated in DemandFlow Connect only." };
+  }
+
+  try {
+    const accessToken = await getValidAccessTokenForConnection(conn);
+    await patchGoogleCalendarEvent({
+      accessToken,
+      eventId: params.googleEventId,
+      startUtc: params.startUtc,
+      endUtc: params.endUtc,
+      summary: params.summary,
+      description: params.description,
+    });
+    return { synced: true };
+  } catch (err) {
+    return {
+      synced: false,
+      warning:
+        err instanceof Error
+          ? `Booking rescheduled, but Google Calendar sync failed: ${err.message}`
+          : "Booking rescheduled, but Google Calendar sync failed.",
+    };
+  }
+}
+
+export async function cancelGoogleBookingEvent(params: {
+  orgId: string;
+  hostUserId: string;
+  googleEventId: string | null;
+}): Promise<{ synced: boolean; warning?: string }> {
+  if (!params.googleEventId) {
+    return { synced: false };
+  }
+
+  const prisma = getPrisma();
+  const conn = await prisma.calendarConnection.findUnique({
+    where: {
+      orgId_userId_provider: {
+        orgId: params.orgId,
+        userId: params.hostUserId,
+        provider: CalendarProvider.GOOGLE,
+      },
+    },
+  });
+
+  if (!conn || conn.status !== CalendarConnectionStatus.CONNECTED) {
+    return { synced: false, warning: "Google Calendar not connected — cancelled in DemandFlow Connect only." };
+  }
+
+  try {
+    const accessToken = await getValidAccessTokenForConnection(conn);
+    await deleteGoogleCalendarEvent({
+      accessToken,
+      eventId: params.googleEventId,
+    });
+    return { synced: true };
+  } catch (err) {
+    return {
+      synced: false,
+      warning:
+        err instanceof Error
+          ? `Booking cancelled, but Google Calendar removal failed: ${err.message}`
+          : "Booking cancelled, but Google Calendar removal failed.",
     };
   }
 }

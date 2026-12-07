@@ -249,6 +249,76 @@ export async function insertGoogleCalendarEvent(params: {
   return data;
 }
 
+export async function patchGoogleCalendarEvent(params: {
+  accessToken: string;
+  calendarId?: string;
+  eventId: string;
+  startUtc: Date;
+  endUtc: Date;
+  summary?: string;
+  description?: string;
+}): Promise<{ id: string }> {
+  const calId = encodeURIComponent(params.calendarId ?? "primary");
+  const evId = encodeURIComponent(params.eventId);
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${evId}?sendUpdates=all`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${params.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        start: { dateTime: params.startUtc.toISOString(), timeZone: "UTC" },
+        end: { dateTime: params.endUtc.toISOString(), timeZone: "UTC" },
+        ...(params.summary ? { summary: params.summary } : {}),
+        ...(params.description ? { description: params.description } : {}),
+      }),
+    },
+  );
+
+  if (res.status === 401) {
+    throw new GoogleTokenRevokedError("Google Calendar token rejected during event update.");
+  }
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Google events.patch failed (${res.status}): ${errText.slice(0, 240)}`);
+  }
+
+  return (await res.json()) as { id: string };
+}
+
+export async function deleteGoogleCalendarEvent(params: {
+  accessToken: string;
+  calendarId?: string;
+  eventId: string;
+}): Promise<void> {
+  const calId = encodeURIComponent(params.calendarId ?? "primary");
+  const evId = encodeURIComponent(params.eventId);
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${evId}?sendUpdates=all`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${params.accessToken}` },
+    },
+  );
+
+  if (res.status === 401) {
+    throw new GoogleTokenRevokedError("Google Calendar token rejected during event deletion.");
+  }
+
+  // Treat 404/410 as already deleted
+  if (res.status === 404 || res.status === 410) {
+    return;
+  }
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Google events.delete failed (${res.status}): ${errText.slice(0, 240)}`);
+  }
+}
+
 export async function watchGoogleCalendarEvents(params: {
   accessToken: string;
   channelId: string;
