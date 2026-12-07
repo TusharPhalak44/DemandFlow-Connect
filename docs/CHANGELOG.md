@@ -1,0 +1,53 @@
+# Changelog
+
+## 2026-12-07 — Phase 2a: Clients & Campaigns Management + Tabbed Campaign Builder
+
+### Added
+- **Schema Refinements (`prisma/schema.prisma`)**: Added explicit `Client.managerId` (`ClientManager` relation, separate from `leadOwnerId`), `Client.archivedAt` & `Campaign.archivedAt` for soft-archiving (never hard deleting), and `CampaignSlugHistory` for rotated booking URLs.
+- **Transactional Code Generation (`src/features/clients/server/tx-retry.ts`)**: Client 4-digit codes, sequential `XXXX-NN` campaign codes, and random booking slugs generate inside Prisma `$transaction` with automatic retry on `P2002` unique constraint conflicts (`withUniqueRetry`).
+- **Clients & Contacts CRUD (`/clients`, `/clients/[id]`)**: Live Prisma table with 4-digit code search, status & archived filters, explicit Campaign Manager RBAC (`assertCanEditClient` checks `client.managerId === actor.id` for `CAMPAIGN_MANAGER`), Client Detail page with Campaigns/Contacts/Notes tabs, Contacts CRUD, and soft-archive/restore.
+- **Campaigns Directory & 5-Tab Campaign Builder (`/campaigns`, `/campaigns/[id]`)**: Basics (with 12-colour palette selector), Team (assigned Reps with round-robin weights + Agents), Rules (duration, buffers, caps, timezone, weekday working hours, blackout dates), drag-to-reorder Intake Form Builder (`Framer Motion Reorder` + accessible Up/Down controls), and Booking Link manager (copy, rotate slug into `CampaignSlugHistory`, set/clear expiry).
+- **Expired Link Experience (`/book/[bookingSlug]`)**: Rotated, date-expired, and archived campaign links resolve cleanly via `resolveBookingSlug()` to a dedicated Calm Command Centre "Booking link expired" page (`LinkExpiredView`) rather than a 404.
+- **Unit Tests**: Added `tx-retry.test.ts` (P2002 concurrent conflict retries) and `client-service.test.ts` (explicit `managerId` RBAC enforcement).
+
+## 2026-12-07 — Phase 1 Hardening (Fail-Loud Postgres & Production DEV_LOGIN Guard)
+
+### Hardened
+- **Removed in-memory `dev-store` fallback**: Deleted `src/features/team/server/dev-store.ts`; `getPrisma()` and `assertDatabaseConfigured()` in `src/lib/db.ts` now fail loudly if `DATABASE_URL` is missing, and all Auth.js + Team + AuditLog flows query PostgreSQL exclusively via Prisma.
+- **Strict `DEV_LOGIN` production guard**: Seeded-role sign-in (`dev-role` provider) is now strictly gated on `NODE_ENV === "development" && DEV_LOGIN === "true"` (`src/features/auth/lib/dev-login.ts`), always disabled in production builds regardless of env flags; `AUTH_SECRET` also no longer falls back to a default in production.
+- **Security & hygiene tests**: Added `src/features/auth/lib/dev-login.test.ts` (verifying `DEV_LOGIN` is off in production and missing `DATABASE_URL` throws loudly) and `src/lib/security.test.ts` (verifying `.gitignore` ignores `.env` / `.env.local` / `.env.*.local`, `dev-store.ts` is absent, and zero live credentials exist in source files).
+
+## 2026-12-07 — Phase 1: Foundations (Prisma, Auth.js v5, RBAC, Team Management)
+
+### Added
+- **Multi-tenant Prisma PostgreSQL Schema (`prisma/schema.prisma`)**: Added `Organization`, `User` (`Role`: `ADMIN | CAMPAIGN_MANAGER | REP | AGENT | CLIENT_VIEWER`), Auth.js tables (`Account`, `Session`, `VerificationToken`), `AuditLog`, `Client` (unique 4-digit code per org), `Contact`, `Campaign` (unique `XXXX-NN` code per org + random `bookingSlug`), `CampaignRules`, `CampaignMember`, and `IntakeField` — every domain table carrying UUID `id`, `orgId`, `createdAt`, `updatedAt`, and `@@index([orgId])`.
+- **Idempotent Seed Script (`prisma/seed.ts`)**: Seeds `TaRaj Global`, users across all 5 RBAC roles, clients `1010`–`1068`, and 4 live campaigns with rules, rep/agent memberships, and intake fields.
+- **Auth.js v5 (`src/auth.ts`, `src/auth.config.ts`, `src/middleware.ts`)**: Configured Google Workspace OAuth, Resend email magic links, first-sign-in automatic Organization + `ADMIN` bootstrap, Edge-safe route middleware, and a Calm Command Centre `/signin` page.
+- **Server-Side RBAC (`src/features/auth/server/permissions.ts`)**: Built `requireRole(session, allowedRoles[])` and `assertOrgScope()` enforced across Server Components, Server Actions, and `/api/team` Route Handlers, with comprehensive Vitest unit tests (`permissions.test.ts`, `codes.test.ts`).
+- **Settings > Team Console (`/settings`)**: Server-guarded `ADMIN`-only team management using our design system `DataTable`, invite `Dialog`, inline role `Select`, remove action, and live `AuditLog` feed; non-Admin roles (including `AGENT`) receive a styled `403 Access Denied` response.
+- **Deployment Packaging**: Added multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml` (local Postgres 16), updated `.env.example`, and Vercel / Google Cloud Run deployment guides in `README.md`.
+
+## 2026-12-07 — Visual Craft Refinements (Pass 2)
+
+### Refined
+- **Dashboard Hero & Dev QA Drawer**: Removed the `Live / Loading / Empty / Error` state switcher from the production Dashboard hero and moved it into a dev-only floating drawer (`NODE_ENV !== "production"`) while adding a permanent interactive Page State Patterns switcher on `/design-system`.
+- **Today's Meetings Timeline**: Merged `Live` and `REC` into a single compact telemetry capsule and moved the `1 in lobby` chip onto the host row so meeting titles display cleanly without truncating at `1440px`.
+- **Bookings by Campaign Chart**: Added subtle monospace Y-axis scale ticks (`0`, `5`, `10`, `15`), a floating glass hover breakdown card tracking the hovered/active day, and crisp top-edge luminance highlights on stacked segments.
+- **Agent Slot Picker Mobile UX**: Replaced the wrapped 3-column mobile day grid with a horizontal snap-scroll day strip and compact mobile rep filters so today stays in view and open slots appear immediately above the fold at `375px`.
+- **Public Booking Page**: Replaced the developer-facing slug badge with a cleaner `Discovery · 30m` pill and added a bottom fade mask with a hidden scrollbar on the scrollable time-slot column.
+- **Avatars**: Upgraded initials-only avatars to rich multi-stop tonal radial gradients and luminous tonal inner rings driven strictly by CSS variables (no stock photos, zero hardcoded hex).
+- **`/design-system` Mobile Swatches**: Stacked token usage notes underneath token names below `sm` and enforced `whitespace-nowrap` on CSS custom property identifiers so token names never break mid-word.
+
+## 2026-12-07 — Design System, App Shell & Signature Booking Prototypes
+
+### Added
+- Saved `docs/PROJECT_BRIEF.md` from the development plan and bootstrapped Next.js 15 (App Router, TypeScript strict, Tailwind CSS v4, shadcn/ui primitives, Framer Motion, cmdk, Lucide, Vitest).
+- Created the **Calm Command Centre** design token system in `src/app/globals.css` and `src/lib/tokens.ts` with dark-first deep ink surfaces (`#0B0D12`), equally polished light mode (`#F6F7F9`), electric indigo-violet primary accent (`#6D5EF6`), live-only cyan telemetry (`#22D3EE`), semantic tokens, 12-colour campaign palette, hairline borders, subtle noise texture, radial hero glows, and floating glass rules.
+- Built 17+ accessible UI components (`Button`, `Input`, `Select`, `Combobox`, `DatePicker`, `Badge`/`StatusPill`/`CampaignBadge`, `Avatar`/`AvatarStack`, `Card`, `KpiCard` with sparkline, `DataTable` with sticky header & filters, `AnimatedTabs`, spring `Sheet`, glass `Dialog`, `Toast` with Lobby Admit/Deny actions, `Tooltip` with `<kbd>` shortcuts, content-shaped `Skeleton`, `EmptyState`) and Framer Motion primitives (`PageTransition`, `StaggerList`, `LivePulseDot`, `StreamingText`, `CheckmarkDraw`) respecting `prefers-reduced-motion`.
+- Built `/design-system` interactive token & component showroom with instant Dark/Light toggle.
+- Built the App Shell (collapsible sidebar with workspace switcher & active-item glow, top bar with global search, live status pill, Start Meeting button, notifications, theme toggle) and `Ctrl/Cmd+K` glass Command Palette (`cmdk`).
+- Built the Home Dashboard (`/`) bento grid with Today's Meetings timeline (live ticking countdowns), Bookings by Campaign stacked bar, Show-Rate KPI & sparklines, MoMs Awaiting Approval, Overdue Follow-ups, and Live/Loading/Empty/Error state previewer.
+- Built the Agent Slot Picker (`/book/1010-02-x7k2p`) with horizontal day strip & density bars, rep-avatar slot grid with cross-slot rep hover highlighting, 5-minute circular ring countdown hold, intake form with duplicate warning, and animated checkmark-draw confirmation.
+- Built the Public Booking Page (`/meet/arjun-mehta/discovery-30`) with mobile-first split layout, host card, month calendar, auto-detected guest timezone combobox, and animated confirmation flow.
+- Added Vitest suite (`src/lib/tokens.test.ts`) verifying 12-colour campaign palette and enforcing zero hard-coded hex values in TSX components/pages.
+- Added bespoke SVG app icon (`src/app/icon.svg`) and applied visual QA polish fixes from browser screenshot audit: eliminated mobile topbar search/theme-toggle overlap at `375px`, prevented KPI delta text wrapping at `1440px`, aligned dashboard hero action bar, removed trailing middot in live meeting metadata, rendered `.ics` as clean monospace `<code>`, made Design System surface description theme-aware, and hid native mobile tab scrollbar chrome.

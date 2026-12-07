@@ -1,0 +1,319 @@
+// DemandFlow Meet — Multi-tenant PostgreSQL Schema (Phase 1 Foundations + Clients & Campaigns)
+// Every domain table carries id (UUID), orgId, createdAt, updatedAt with @@index([orgId]).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CAMPAIGN_MANAGER
+  REP
+  AGENT
+  CLIENT_VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum ClientStatus {
+  ACTIVE
+  ONBOARDING
+  PAUSED
+  ARCHIVED
+}
+
+enum CampaignType {
+  APPOINTMENT_GENERATION
+  DEMO_BOOKING
+  DISCOVERY
+  CUSTOM
+}
+
+enum CampaignStatus {
+  DRAFT
+  LIVE
+  PAUSED
+  ENDED
+}
+
+enum AssignmentMode {
+  ROUND_ROBIN
+  LEAST_BOOKED
+  AGENT_PICKS
+}
+
+enum CampaignMemberRole {
+  REP
+  AGENT
+}
+
+enum IntakeFieldType {
+  TEXT
+  EMAIL
+  PHONE
+  SELECT
+  TEXTAREA
+  CHECKBOX
+}
+
+model Organization {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String   @unique
+  defaultTimezone String   @default("Asia/Kolkata")
+  branding        Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users               User[]
+  auditLogs           AuditLog[]
+  clients             Client[]
+  contacts            Contact[]
+  campaigns           Campaign[]
+  campaignRules       CampaignRules[]
+  campaignMembers     CampaignMember[]
+  intakeFields        IntakeField[]
+  campaignSlugHistory CampaignSlugHistory[]
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  orgId         String?    @db.Uuid
+  email         String     @unique
+  name          String?
+  title         String?
+  role          Role       @default(ADMIN)
+  status        UserStatus @default(ACTIVE)
+  timezone      String     @default("Asia/Kolkata")
+  avatarUrl     String?
+  avatarColor   Int        @default(1)
+  emailVerified DateTime?
+  invitedAt     DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  organization    Organization?    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  accounts        Account[]
+  sessions        Session[]
+  auditLogs       AuditLog[]       @relation("AuditActor")
+  ownedClients    Client[]         @relation("ClientLeadOwner")
+  managedClients  Client[]         @relation("ClientManager")
+  campaignMembers CampaignMember[]
+
+  @@index([orgId])
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String
+  details   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orgId])
+  @@index([orgId, entity, entityId])
+}
+
+model Client {
+  id          String       @id @default(uuid()) @db.Uuid
+  orgId       String       @db.Uuid
+  code        String       @db.VarChar(4)
+  name        String
+  industry    String?
+  status      ClientStatus @default(ACTIVE)
+  notes       String?      @db.Text
+  leadOwnerId String?      @db.Uuid
+  managerId   String?      @db.Uuid
+  archivedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leadOwner    User?        @relation("ClientLeadOwner", fields: [leadOwnerId], references: [id], onDelete: SetNull)
+  manager      User?        @relation("ClientManager", fields: [managerId], references: [id], onDelete: SetNull)
+  contacts     Contact[]
+  campaigns    Campaign[]
+
+  @@unique([orgId, code])
+  @@index([orgId])
+  @@index([orgId, managerId])
+}
+
+model Contact {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @db.Uuid
+  clientId  String?  @db.Uuid
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([orgId])
+  @@index([orgId, email])
+}
+
+model Campaign {
+  id            String         @id @default(uuid()) @db.Uuid
+  orgId         String         @db.Uuid
+  clientId      String         @db.Uuid
+  code          String         @db.VarChar(16)
+  name          String
+  type          CampaignType   @default(DEMO_BOOKING)
+  status        CampaignStatus @default(DRAFT)
+  startDate     DateTime
+  endDate       DateTime?
+  bookingSlug   String         @unique
+  linkExpiresAt DateTime?
+  colorId       Int            @default(1)
+  archivedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  organization Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  client       Client                @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  rules        CampaignRules?
+  members      CampaignMember[]
+  intakeFields IntakeField[]
+  slugHistory  CampaignSlugHistory[]
+
+  @@unique([orgId, code])
+  @@index([orgId])
+  @@index([clientId])
+}
+
+model CampaignSlugHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String   @db.Uuid
+  campaignId String   @db.Uuid
+  slug       String   @unique
+  expiredAt  DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([campaignId])
+}
+
+model CampaignRules {
+  id             String         @id @default(uuid()) @db.Uuid
+  orgId          String         @db.Uuid
+  campaignId     String         @unique @db.Uuid
+  durationMin    Int            @default(30)
+  bufferBefore   Int            @default(10)
+  bufferAfter    Int            @default(10)
+  minNoticeMin   Int            @default(240)
+  maxDaysAhead   Int            @default(14)
+  dailyCapPerRep Int            @default(8)
+  workingHours   Json
+  timezone       String         @default("Asia/Kolkata")
+  blackoutDates  Json           @default("[]")
+  assignmentMode AssignmentMode @default(AGENT_PICKS)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model CampaignMember {
+  id         String             @id @default(uuid()) @db.Uuid
+  orgId      String             @db.Uuid
+  campaignId String             @db.Uuid
+  userId     String             @db.Uuid
+  memberRole CampaignMemberRole
+  weight     Int                @default(1)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId, memberRole])
+  @@index([orgId])
+}
+
+model IntakeField {
+  id         String          @id @default(uuid()) @db.Uuid
+  orgId      String          @db.Uuid
+  campaignId String          @db.Uuid
+  label      String
+  type       IntakeFieldType @default(TEXT)
+  required   Boolean         @default(false)
+  options    Json?
+  order      Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([campaignId, order])
+}

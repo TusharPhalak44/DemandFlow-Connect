@@ -1,0 +1,375 @@
+import {
+  AssignmentMode,
+  CampaignMemberRole,
+  CampaignStatus,
+  CampaignType,
+  ClientStatus,
+  IntakeFieldType,
+  PrismaClient,
+  Role,
+  UserStatus,
+} from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+const DEFAULT_WORKING_HOURS = {
+  mon: { enabled: true, start: "09:00", end: "18:30" },
+  tue: { enabled: true, start: "09:00", end: "18:30" },
+  wed: { enabled: true, start: "09:00", end: "18:30" },
+  thu: { enabled: true, start: "09:00", end: "18:30" },
+  fri: { enabled: true, start: "09:00", end: "17:30" },
+  sat: { enabled: false, start: "09:00", end: "13:00" },
+  sun: { enabled: false, start: "09:00", end: "13:00" },
+};
+
+async function main() {
+  console.log("Seeding DemandFlow Meet (Phase 1 Foundations)...");
+
+  // 1. Organization
+  const org = await prisma.organization.upsert({
+    where: { slug: "taraj-global" },
+    update: {
+      name: "TaRaj Global",
+      defaultTimezone: "Asia/Kolkata",
+    },
+    create: {
+      name: "TaRaj Global",
+      slug: "taraj-global",
+      defaultTimezone: "Asia/Kolkata",
+      branding: {
+        productName: "DemandFlow Meet",
+        accentToken: "--accent",
+      },
+    },
+  });
+
+  // 2. Users — one per role (plus second REP)
+  const seedUsers = [
+    {
+      email: "tushar@tarajglobal.io",
+      name: "Tushar Rao",
+      title: "Head of Revenue Operations",
+      role: Role.ADMIN,
+      timezone: "Asia/Kolkata",
+      avatarColor: 1,
+    },
+    {
+      email: "kavya@tarajglobal.io",
+      name: "Kavya Deshmukh",
+      title: "Senior Account Manager",
+      role: Role.CAMPAIGN_MANAGER,
+      timezone: "Asia/Kolkata",
+      avatarColor: 6,
+    },
+    {
+      email: "arjun.mehta@tarajglobal.io",
+      name: "Arjun Mehta",
+      title: "Principal Solutions Consultant",
+      role: Role.REP,
+      timezone: "Asia/Kolkata",
+      avatarColor: 1,
+    },
+    {
+      email: "priya.nair@tarajglobal.io",
+      name: "Priya Nair",
+      title: "Senior Account Executive",
+      role: Role.REP,
+      timezone: "Asia/Kolkata",
+      avatarColor: 2,
+    },
+    {
+      email: "rohan.verma@tarajglobal.io",
+      name: "Rohan Verma",
+      title: "Senior SDR · Outbound Desk",
+      role: Role.AGENT,
+      timezone: "Asia/Kolkata",
+      avatarColor: 4,
+    },
+    {
+      email: "viewer@vantascale.io",
+      name: "Maya Lin",
+      title: "VP Engineering · VantaScale Client Viewer",
+      role: Role.CLIENT_VIEWER,
+      timezone: "America/Los_Angeles",
+      avatarColor: 3,
+    },
+  ];
+
+  const usersByEmail = new Map<string, { id: string; email: string }>();
+
+  for (const u of seedUsers) {
+    const user = await prisma.user.upsert({
+      where: { email: u.email },
+      update: {
+        orgId: org.id,
+        name: u.name,
+        title: u.title,
+        role: u.role,
+        status: UserStatus.ACTIVE,
+        timezone: u.timezone,
+        avatarColor: u.avatarColor,
+      },
+      create: {
+        orgId: org.id,
+        email: u.email,
+        name: u.name,
+        title: u.title,
+        role: u.role,
+        status: UserStatus.ACTIVE,
+        timezone: u.timezone,
+        avatarColor: u.avatarColor,
+        emailVerified: new Date(),
+      },
+    });
+    usersByEmail.set(u.email, { id: user.id, email: user.email });
+  }
+
+  const adminId = usersByEmail.get("tushar@tarajglobal.io")!.id;
+  const managerId = usersByEmail.get("kavya@tarajglobal.io")!.id;
+  const arjunId = usersByEmail.get("arjun.mehta@tarajglobal.io")!.id;
+  const priyaId = usersByEmail.get("priya.nair@tarajglobal.io")!.id;
+  const rohanId = usersByEmail.get("rohan.verma@tarajglobal.io")!.id;
+
+  // 3. Clients (unique 4-digit codes per org; explicit managerId for Campaign Manager RBAC)
+  const seedClients = [
+    {
+      code: "1010",
+      name: "VantaScale Cloud",
+      industry: "Enterprise Infrastructure",
+      status: ClientStatus.ACTIVE,
+      leadOwnerId: arjunId,
+      managerId,
+      notes: "Flagship enterprise infrastructure client. Q4 cloud rollout.",
+    },
+    {
+      code: "1024",
+      name: "Northstar Ledger",
+      industry: "B2B FinTech",
+      status: ClientStatus.ACTIVE,
+      leadOwnerId: priyaId,
+      managerId,
+      notes: "Treasury automation outreach targeting Series B+ CFOs.",
+    },
+    {
+      code: "1042",
+      name: "Helios BioSystems",
+      industry: "Clinical HealthTech",
+      status: ClientStatus.ACTIVE,
+      leadOwnerId: arjunId,
+      managerId: null,
+      notes: "HIPAA-compliant clinical trial ingestion pilots.",
+    },
+    {
+      code: "1055",
+      name: "Meridian Freight AI",
+      industry: "Supply Chain Logistics",
+      status: ClientStatus.ACTIVE,
+      leadOwnerId: priyaId,
+      managerId: null,
+      notes: "EMEA fleet route automation campaign.",
+    },
+    {
+      code: "1068",
+      name: "Kestrel Cyber Defense",
+      industry: "Security Operations",
+      status: ClientStatus.ONBOARDING,
+      leadOwnerId: arjunId,
+      managerId: null,
+      notes: "Onboarding for Q1 SOC leadership demos.",
+    },
+  ];
+
+  const clientsByCode = new Map<string, { id: string }>();
+
+  for (const c of seedClients) {
+    const client = await prisma.client.upsert({
+      where: { orgId_code: { orgId: org.id, code: c.code } },
+      update: {
+        name: c.name,
+        industry: c.industry,
+        status: c.status,
+        leadOwnerId: c.leadOwnerId,
+        managerId: c.managerId,
+        notes: c.notes,
+      },
+      create: {
+        orgId: org.id,
+        ...c,
+      },
+    });
+    clientsByCode.set(c.code, { id: client.id });
+  }
+
+  // 4. Campaigns + Rules + Members + Default Intake Fields
+  const seedCampaigns = [
+    {
+      clientCode: "1010",
+      code: "1010-02",
+      name: "Enterprise Cloud Demo Q4",
+      type: CampaignType.DEMO_BOOKING,
+      status: CampaignStatus.LIVE,
+      bookingSlug: "1010-02-x7k2p",
+      colorId: 1,
+      durationMin: 30,
+      bufferMin: 10,
+      timezone: "Asia/Kolkata",
+      assignmentMode: AssignmentMode.AGENT_PICKS,
+    },
+    {
+      clientCode: "1024",
+      code: "1024-01",
+      name: "CFO Treasury Discovery",
+      type: CampaignType.DISCOVERY,
+      status: CampaignStatus.LIVE,
+      bookingSlug: "1024-01-m4q9r",
+      colorId: 3,
+      durationMin: 45,
+      bufferMin: 15,
+      timezone: "Europe/London",
+      assignmentMode: AssignmentMode.ROUND_ROBIN,
+    },
+    {
+      clientCode: "1042",
+      code: "1042-01",
+      name: "Clinical Data Pilot Outreach",
+      type: CampaignType.APPOINTMENT_GENERATION,
+      status: CampaignStatus.LIVE,
+      bookingSlug: "1042-01-v8n3w",
+      colorId: 5,
+      durationMin: 30,
+      bufferMin: 10,
+      timezone: "America/New_York",
+      assignmentMode: AssignmentMode.LEAST_BOOKED,
+    },
+    {
+      clientCode: "1055",
+      code: "1055-01",
+      name: "EMEA Fleet Automation",
+      type: CampaignType.DEMO_BOOKING,
+      status: CampaignStatus.LIVE,
+      bookingSlug: "1055-01-k2b6z",
+      colorId: 7,
+      durationMin: 30,
+      bufferMin: 5,
+      timezone: "Europe/London",
+      assignmentMode: AssignmentMode.ROUND_ROBIN,
+    },
+  ];
+
+  for (const camp of seedCampaigns) {
+    const clientId = clientsByCode.get(camp.clientCode)!.id;
+    const campaign = await prisma.campaign.upsert({
+      where: { orgId_code: { orgId: org.id, code: camp.code } },
+      update: {
+        name: camp.name,
+        type: camp.type,
+        status: camp.status,
+        colorId: camp.colorId,
+      },
+      create: {
+        orgId: org.id,
+        clientId,
+        code: camp.code,
+        name: camp.name,
+        type: camp.type,
+        status: camp.status,
+        startDate: new Date("2026-12-01T00:00:00Z"),
+        bookingSlug: camp.bookingSlug,
+        colorId: camp.colorId,
+      },
+    });
+
+    await prisma.campaignRules.upsert({
+      where: { campaignId: campaign.id },
+      update: {
+        durationMin: camp.durationMin,
+        bufferBefore: camp.bufferMin,
+        bufferAfter: camp.bufferMin,
+        timezone: camp.timezone,
+        assignmentMode: camp.assignmentMode,
+      },
+      create: {
+        orgId: org.id,
+        campaignId: campaign.id,
+        durationMin: camp.durationMin,
+        bufferBefore: camp.bufferMin,
+        bufferAfter: camp.bufferMin,
+        minNoticeMin: 240,
+        maxDaysAhead: 14,
+        dailyCapPerRep: 8,
+        workingHours: DEFAULT_WORKING_HOURS,
+        timezone: camp.timezone,
+        blackoutDates: [],
+        assignmentMode: camp.assignmentMode,
+      },
+    });
+
+    // Assign Reps + Agent
+    const memberships = [
+      { userId: arjunId, memberRole: CampaignMemberRole.REP },
+      { userId: priyaId, memberRole: CampaignMemberRole.REP },
+      { userId: rohanId, memberRole: CampaignMemberRole.AGENT },
+    ];
+    for (const m of memberships) {
+      await prisma.campaignMember.upsert({
+        where: {
+          campaignId_userId_memberRole: {
+            campaignId: campaign.id,
+            userId: m.userId,
+            memberRole: m.memberRole,
+          },
+        },
+        update: {},
+        create: {
+          orgId: org.id,
+          campaignId: campaign.id,
+          userId: m.userId,
+          memberRole: m.memberRole,
+        },
+      });
+    }
+
+    // Seed default intake fields if none exist for this campaign
+    const existingFields = await prisma.intakeField.count({
+      where: { orgId: org.id, campaignId: campaign.id },
+    });
+    if (existingFields === 0) {
+      await prisma.intakeField.createMany({
+        data: [
+          { orgId: org.id, campaignId: campaign.id, label: "Prospect Name", type: IntakeFieldType.TEXT, required: true, order: 1 },
+          { orgId: org.id, campaignId: campaign.id, label: "Company", type: IntakeFieldType.TEXT, required: true, order: 2 },
+          { orgId: org.id, campaignId: campaign.id, label: "Work Email", type: IntakeFieldType.EMAIL, required: true, order: 3 },
+          { orgId: org.id, campaignId: campaign.id, label: "Phone", type: IntakeFieldType.PHONE, required: false, order: 4 },
+          { orgId: org.id, campaignId: campaign.id, label: "Qualification Notes", type: IntakeFieldType.TEXTAREA, required: false, order: 5 },
+        ],
+      });
+    }
+  }
+
+  // 5. Audit Log entry
+  await prisma.auditLog.create({
+    data: {
+      orgId: org.id,
+      actorId: adminId,
+      action: "system.seeded",
+      entity: "Organization",
+      entityId: org.id,
+      details: {
+        users: seedUsers.length,
+        clients: seedClients.length,
+        campaigns: seedCampaigns.length,
+      },
+    },
+  });
+
+  console.log(`Seed complete for organization "${org.name}" (${org.id}).`);
+}
+
+main()
+  .catch((err) => {
+    console.error("Seed failed:", err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
