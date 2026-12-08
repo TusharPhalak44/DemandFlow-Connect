@@ -80,10 +80,36 @@ enum CalendarConnectionStatus {
 enum BookingStatus {
   HELD
   CONFIRMED
+  IN_PROGRESS
   RESCHEDULED
   CANCELLED
   NO_SHOW
   COMPLETED
+}
+
+enum RoomLobbyStatus {
+  WAITING
+  ADMITTED
+  DENIED
+  LEFT
+}
+
+enum RoomSenderRole {
+  HOST
+  GUEST
+}
+
+enum RecordingStatus {
+  STARTING
+  RECORDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum RecordingStorageProvider {
+  S3
+  LOCAL
 }
 
 enum ReminderType {
@@ -134,6 +160,9 @@ model Organization {
   bookings            Booking[]
   bookingReminders    BookingReminder[]
   meetingTypes        MeetingType[]
+  roomLobbyEntries    RoomLobbyEntry[]
+  roomMessages        RoomMessage[]
+  meetingRecordings   MeetingRecording[]
 }
 
 model User {
@@ -505,6 +534,8 @@ model Booking {
   status             BookingStatus @default(CONFIRMED)
   intakeAnswers      Json          @default("{}")
   prospectTimezone   String        @default("Asia/Kolkata")
+  roomStartedAt      DateTime?
+  roomEndedAt        DateTime?
   cancellationReason String?       @db.Text
   cancelledAt        DateTime?
   outcomeNotes       String?       @db.Text
@@ -515,13 +546,16 @@ model Booking {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  campaign     Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  meetingType  MeetingType?      @relation(fields: [meetingTypeId], references: [id], onDelete: SetNull)
-  host         User              @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
-  bookedBy     User?             @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
-  contact      Contact           @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  organization Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign     Campaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  meetingType  MeetingType?       @relation(fields: [meetingTypeId], references: [id], onDelete: SetNull)
+  host         User               @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
+  bookedBy     User?              @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
+  contact      Contact            @relation(fields: [contactId], references: [id], onDelete: Restrict)
   reminders    BookingReminder[]
+  lobbyEntries RoomLobbyEntry[]
+  roomMessages RoomMessage[]
+  recordings   MeetingRecording[]
 
   @@index([orgId])
   @@index([orgId, hostUserId, startAt, endAt])
@@ -552,4 +586,73 @@ model BookingReminder {
   @@unique([bookingId, reminderType, recipientRole, scheduledFor])
   @@index([orgId])
   @@index([status, scheduledFor])
+}
+
+model RoomLobbyEntry {
+  id              String          @id @default(uuid()) @db.Uuid
+  orgId           String          @db.Uuid
+  bookingId       String          @db.Uuid
+  guestSessionId  String          @db.VarChar(80)
+  guestName       String
+  guestEmail      String
+  status          RoomLobbyStatus @default(WAITING)
+  requestedAt     DateTime        @default(now())
+  decidedAt       DateTime?
+  decidedByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, guestSessionId])
+  @@index([orgId])
+  @@index([bookingId, status])
+}
+
+model RoomMessage {
+  id             String         @id @default(uuid()) @db.Uuid
+  orgId          String         @db.Uuid
+  bookingId      String         @db.Uuid
+  senderRole     RoomSenderRole @default(HOST)
+  senderUserId   String?        @db.Uuid
+  senderName     String
+  body           String         @db.Text
+  attachmentUrl  String?
+  attachmentName String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([bookingId, createdAt])
+}
+
+model MeetingRecording {
+  id               String                   @id @default(uuid()) @db.Uuid
+  orgId            String                   @db.Uuid
+  bookingId        String                   @db.Uuid
+  egressId         String?                  @unique
+  status           RecordingStatus          @default(STARTING)
+  storageProvider  RecordingStorageProvider @default(LOCAL)
+  storageKey       String?
+  playbackUrl      String?
+  mimeType         String                   @default("video/mp4")
+  durationSec      Int?
+  sizeBytes        Int?
+  startedByUserId  String?                  @db.Uuid
+  startedAt        DateTime                 @default(now())
+  endedAt          DateTime?
+  transcriptStatus String                   @default("PENDING")
+  lastError        String?                  @db.Text
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([bookingId, createdAt])
 }
