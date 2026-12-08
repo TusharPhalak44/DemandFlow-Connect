@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-08 — Phase 3: External Public Booking, Meeting Types CRUD & Embeddable Widget
+
+### Added
+- **Schema & Seeding (`prisma/schema.prisma`, `prisma/seed.ts`)**: Added `MeetingType` model (`MeetingLocationType`: `GOOGLE_MEET | PHONE | IN_PERSON`, buffers, min notice, max days ahead, daily cap, custom intake questions, active toggle), extended `User` (`username`, `publicBio`, `publicNoIndex`), and updated `SlotHold` & `Booking` with nullable `meetingTypeId` + `holdSessionId` so external bookings share the exact same double-booking unique & GiST exclusion locks.
+- **Meeting Types CRUD & SEO Settings (`/settings/meeting-types`)**: Per-rep CRUD with live slug generation, custom intake question builder, active toggle, per-rep `noindex` SEO toggle, and Embed & Share snippet modal (Inline iframe, Popup button script, and `postMessage` `"booked"` listener).
+- **Rep Public Profile (`/meet/[username]`) & Live Public Booking (`/meet/[username]/[meetingType]`)**: Wired directly to PostgreSQL + `computeSlots` with visitor auto-detected timezone & switcher (`12h`/`24h`), 5-minute `SlotHold` countdown, live Google `freeBusy` re-check, Phase 2c confirmation email + `.ics` + 24h/1h reminders + signed `/booking/manage/[token]` link, and branded confirmation screen with Google Calendar, Outlook, and `.ics` download buttons.
+- **Abuse Protection (`src/features/public-booking/`)**: Sliding-window per-IP rate limiting (`429` + `Retry-After`), Cloudflare Turnstile verification with automatic dev bypass when keys are unset, off-screen honeypot field, and email format / disposable-domain blocklist.
+- **Embeddable Widget (`public/embed.js`, `?embed=true`)**: Borderless iframe mode + zero-dependency popup modal script emitting `{ source: "demandflow-connect", type: "booked", payload }` via `window.parent.postMessage`.
+- **SEO & Dynamic OG Images**: Dynamic `generateMetadata` respecting per-rep `publicNoIndex` + dynamic 1200×630 PNG OG image at `/meet/[username]/[meetingType]/opengraph-image`.
+- **Automated Tests**: Added `public-slots-timezone.test.ts`, `rate-limit-and-abuse.test.ts`, and `embed-widget.test.ts` (65/65 tests passing across 17 suites).
+
 ## 2026-12-08 — Phase 2c: Agent Dashboard, Master Calendar, Booking Lifecycle & Emails
 
 ### Added

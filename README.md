@@ -14,9 +14,11 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 | `/calendar` | Authenticated | Master Campaign Calendar (Day/Week/Month views, campaign colours, filters, Booking Detail Side Sheet; managers scoped to managed clients) |
 | `/booking/manage/[token]` | Public (signed expiring token) | Self-service booking reschedule & cancel page linked from confirmation/reminder emails |
 | `/settings` | `ADMIN` only (403 for other roles) | Team management (invite users, assign roles, remove members) + AuditLog |
+| `/settings/meeting-types` | `REP`, `MANAGER`, `ADMIN` | Meeting Types CRUD per rep, public profile & `noindex` SEO toggle, and embeddable widget snippet generator |
 | `/design-system` | Public | Complete Calm Command Centre token & component showcase (Dark/Light) |
 | `/book/1010-02-x7k2p` | Authenticated | Agent Slot Picker (density strip, rep-hover slot grid, 5m ring hold, intake form) |
-| `/meet/arjun-mehta/discovery-30` | Public | External Public Booking Page (split host card, month calendar, auto-detected timezone) |
+| `/meet/arjun-mehta` | Public | Rep public profile listing all active meeting types (supports per-rep `noindex` toggle) |
+| `/meet/arjun-mehta/discovery-30` | Public | Live external booking page wired to Postgres + `computeSlots`, abuse protection, Add-to-Calendar, `?embed=true` & dynamic OG image |
 | `/clients`, `/campaigns`, `/calendar`, `/meetings`, `/follow-ups`, `/reports` | Authenticated | App shell routes built on the shared design system |
 
 ---
