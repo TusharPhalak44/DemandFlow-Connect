@@ -40,7 +40,8 @@ export interface HoldIntervalInput {
   startAt: Date | string;
   endAt: Date | string;
   expiresAt: Date | string;
-  heldByUserId?: string;
+  heldByUserId?: string | null;
+  holdSessionId?: string | null;
 }
 
 export interface ComputedSlot {
@@ -74,6 +75,8 @@ export interface ComputeSlotsInput {
   viewerTimezone?: string;
   /** Optional: allow an agent's own active hold to remain selectable by that same agent */
   excludeHoldsByUserId?: string;
+  /** Optional: allow an external visitor's own active hold session to remain selectable */
+  excludeHoldSessionId?: string;
 }
 
 const WEEKDAY_KEYS: (keyof WorkingHoursMap)[] = [
@@ -125,6 +128,7 @@ export function computeSlots(input: ComputeSlotsInput): {
     activeHolds,
     nowUtc,
     excludeHoldsByUserId,
+    excludeHoldSessionId,
   } = input;
 
   const viewerTz = input.viewerTimezone?.trim() || rules.timezone;
@@ -175,6 +179,7 @@ export function computeSlots(input: ComputeSlotsInput): {
   for (const hold of activeHolds) {
     if (toMs(hold.expiresAt) <= nowMs) continue;
     if (excludeHoldsByUserId && hold.heldByUserId === excludeHoldsByUserId) continue;
+    if (excludeHoldSessionId && hold.holdSessionId === excludeHoldSessionId) continue;
     const list = busyByRep.get(hold.hostUserId);
     if (!list) continue;
     const start = toMs(hold.startAt);
