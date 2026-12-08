@@ -54,10 +54,11 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 
 ---
 
-## Known issues & Live Google Calendar Walkthrough
+## Known issues & Live Verification Status
 
-- **Google sign-in ("Server configuration" error)**: **Resolved** (`8d2043f`). Root cause was `[auth][error] AdapterError: Unknown argument 'image'` from `@auth/prisma-adapter` against `User.avatarUrl`. Fixed via `createDemandFlowAdapter` (`src/features/auth/server/adapter.ts`), added an invite-only `/signin?error=NotInvited` banner for unknown accounts, and seeded `falaktushar8@gmail.com` as `ADMIN` in TaRaj Global (and `REP` on campaign `1010-02`).
-- **Live Google Calendar E2E test**: Ready to run once `falaktushar8@gmail.com` is saved under **Google Auth Platform → Audience → Test users** on Google Cloud project `qtranscript` (while the OAuth consent screen is in Testing mode):
+- **Google sign-in ("Server configuration" error)**: **Resolved & verified** (`8d2043f`). Root cause was `[auth][error] AdapterError: Unknown argument 'image'` from `@auth/prisma-adapter` against `User.avatarUrl`. Fixed via `createDemandFlowAdapter` (`src/features/auth/server/adapter.ts`), added an invite-only `/signin?error=NotInvited` banner for unknown accounts, seeded `falaktushar8@gmail.com` as `ADMIN` in TaRaj Global (and `REP` on campaign `1010-02`), and verified Google Sign-In live in Chrome.
+- **LiveKit Cloud two-participant video rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`, ~205ms connect) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, raise hand, reactions, chat, screen-share trigger, `REC` + consent banner, and auto-disconnect on End). LiveKit Cloud Egress S3 upload activates automatically once `S3_BUCKET`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are set in `.env.local` (currently uses local dev storage under `./storage/recordings/`).
+- **Live Google Calendar E2E test**: Ready to run once `falaktushar8@gmail.com` is saved under **Google Auth Platform → Audience → Test users** on Google Cloud project `qtranscript` (while the OAuth consent screen is in Testing mode; currently Google returns `403 access_denied` until saved):
   1. Sign in via Google on `/signin` as `falaktushar8@gmail.com` (or use `DEV_LOGIN` for local dev).
   2. Open `/settings` and click **Connect Google Calendar**, approving the narrow `calendar.freebusy` + `calendar.events` scopes.
   3. Open `/book/1010-02-x7k2p`, filter to **Tushar Phalak**, and note two open slots on tomorrow's date.

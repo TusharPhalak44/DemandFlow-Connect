@@ -603,35 +603,41 @@ export function MeetingRoomExperience({
       try {
         await room.connect(tokenResponse.wsUrl, tokenResponse.token);
         // Unlock WebAudio on Mobile Safari right inside user gesture chain
-        await room.startAudio().catch(() => {});
+        void room.startAudio().catch(() => {});
 
-        if (micEnabled) {
-          await room.localParticipant
-            .setMicrophoneEnabled(true, selectedMic ? { deviceId: selectedMic } : undefined)
-            .catch(() => setMicEnabled(false));
-        }
-        if (camEnabled) {
-          await room.localParticipant
-            .setCameraEnabled(true, selectedCam ? { deviceId: selectedCam } : undefined)
-            .catch(() => setCamEnabled(false));
-        }
-        if (selectedSpeaker && typeof room.switchActiveDevice === "function") {
-          await room.switchActiveDevice("audiooutput", selectedSpeaker).catch(() => {});
-        }
-
-        // Apply LiveKit BackgroundBlur track processor if toggled on in Pre-Join
-        if (blurEnabled) {
-          const camTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)
-            ?.track as LocalVideoTrack | undefined;
-          if (camTrack) {
-            import("@livekit/track-processors")
-              .then(({ BackgroundBlur }) => camTrack.setProcessor(BackgroundBlur(10)))
-              .catch(() => {});
-          }
-        }
-
+        // Enter the in-call UI immediately once connected so pending browser
+        // camera/mic permission prompts never trap the user on the Pre-Join screen.
         syncTilesFromLiveKit(room);
         setPhase("incall");
+
+        void (async () => {
+          if (micEnabled) {
+            await room.localParticipant
+              .setMicrophoneEnabled(true, selectedMic ? { deviceId: selectedMic } : undefined)
+              .catch(() => setMicEnabled(false));
+          }
+          if (camEnabled) {
+            await room.localParticipant
+              .setCameraEnabled(true, selectedCam ? { deviceId: selectedCam } : undefined)
+              .catch(() => setCamEnabled(false));
+          }
+          if (selectedSpeaker && typeof room.switchActiveDevice === "function") {
+            await room.switchActiveDevice("audiooutput", selectedSpeaker).catch(() => {});
+          }
+
+          // Apply LiveKit BackgroundBlur track processor if toggled on in Pre-Join
+          if (blurEnabled) {
+            const camTrack = room.localParticipant.getTrackPublication(Track.Source.Camera)
+              ?.track as LocalVideoTrack | undefined;
+            if (camTrack) {
+              import("@livekit/track-processors")
+                .then(({ BackgroundBlur }) => camTrack.setProcessor(BackgroundBlur(10)))
+                .catch(() => {});
+            }
+          }
+
+          syncTilesFromLiveKit(room);
+        })();
       } catch (err) {
         room.disconnect();
         roomRef.current = null;
