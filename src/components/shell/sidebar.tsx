@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
 import {
   BarChart3,
+  Briefcase,
   Building2,
   Calendar,
   CalendarClock,
@@ -22,6 +23,7 @@ import {
   Megaphone,
   Palette,
   Settings,
+  Shield,
   Video,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
@@ -51,15 +53,23 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard, shortcut: "G D" },
   { label: "Agent Desk", href: "/agent", icon: Headphones, shortcut: "G A" },
+  { label: "Sales Portal", href: "/sales", icon: Briefcase, shortcut: "G S" },
   { label: "Clients", href: "/clients", icon: Building2, badge: "5", shortcut: "G L" },
   { label: "Campaigns", href: "/campaigns", icon: Megaphone, badge: "4", shortcut: "G P" },
   { label: "Calendar", href: "/calendar", icon: Calendar, shortcut: "G C" },
   { label: "Meetings", href: "/meetings", icon: Video, live: true, shortcut: "G M" },
-  { label: "Follow-ups", href: "/follow-ups", icon: CheckSquare, badge: "4", shortcut: "G F" },
+  { label: "Follow-ups", href: "/follow-ups", icon: CheckSquare, shortcut: "G F" },
   { label: "Reports", href: "/reports", icon: BarChart3, shortcut: "G R" },
 ];
 
+const CLIENT_VIEWER_NAV: NavItem[] = [
+  { label: "Client Portal", href: "/portal", icon: Shield },
+  { label: "Reports", href: "/reports", icon: BarChart3 },
+  { label: "Calendar", href: "/calendar", icon: Calendar },
+];
+
 const SURFACE_NAV: NavItem[] = [
+  { label: "Client Portal", href: "/portal", icon: Shield },
   { label: "Agent Slot Picker", href: "/book/1010-02-x7k2p", icon: CalendarClock },
   { label: "Meeting Types", href: "/settings/meeting-types", icon: Globe },
   { label: "Public Booking", href: "/meet/arjun-mehta", icon: Globe },
@@ -239,32 +249,45 @@ export function Sidebar({
 
       {/* Navigation */}
       <nav aria-label="Primary navigation" className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
-        <div className="space-y-0.5">
-          {!isCompact && (
-            <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
-              Operations
+        {user?.role === "CLIENT_VIEWER" ? (
+          <div className="space-y-0.5">
+            {!isCompact && (
+              <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                Client Portal
+              </div>
+            )}
+            {CLIENT_VIEWER_NAV.map(renderLink)}
+          </div>
+        ) : (
+          <>
+            <div className="space-y-0.5">
+              {!isCompact && (
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                  Operations
+                </div>
+              )}
+              {PRIMARY_NAV.map(renderLink)}
             </div>
-          )}
-          {PRIMARY_NAV.map(renderLink)}
-        </div>
 
-        <div className="space-y-0.5">
-          {!isCompact && (
-            <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
-              Booking Surfaces
+            <div className="space-y-0.5">
+              {!isCompact && (
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                  Booking &amp; Portals
+                </div>
+              )}
+              {SURFACE_NAV.map(renderLink)}
             </div>
-          )}
-          {SURFACE_NAV.map(renderLink)}
-        </div>
 
-        <div className="space-y-0.5">
-          {!isCompact && (
-            <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
-              System
+            <div className="space-y-0.5">
+              {!isCompact && (
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                  System
+                </div>
+              )}
+              {SYSTEM_NAV.map(renderLink)}
             </div>
-          )}
-          {SYSTEM_NAV.map(renderLink)}
-        </div>
+          </>
+        )}
       </nav>
 
       {/* Footer user + sign out + collapse toggle */}

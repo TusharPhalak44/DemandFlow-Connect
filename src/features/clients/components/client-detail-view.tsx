@@ -47,6 +47,9 @@ interface ClientDetailProps {
     industry: string;
     status: "ACTIVE" | "ONBOARDING" | "PAUSED" | "ARCHIVED";
     notes: string;
+    logoUrl?: string;
+    portalTitle?: string;
+    brandColorId?: number;
     archivedAt: string | null;
     managerId: string | null;
     manager: { id: string; name: string | null; email: string } | null;
@@ -122,6 +125,46 @@ export function ClientDetailView({
   const [editLeadOwnerId, setEditLeadOwnerId] = React.useState(client.leadOwnerId ?? "none");
   const [editNotes, setEditNotes] = React.useState(client.notes);
   const [savingProfile, setSavingProfile] = React.useState(false);
+
+  // White-label Client Portal branding state
+  const [portalTitle, setPortalTitle] = React.useState(client.portalTitle ?? "");
+  const [logoUrl, setLogoUrl] = React.useState(client.logoUrl ?? "");
+  const [savingBranding, setSavingBranding] = React.useState(false);
+
+  const handleSaveBranding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingBranding(true);
+    try {
+      const res = await fetch(
+        `/api/clients/${encodeURIComponent(client.id)}/branding`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            portalTitle: portalTitle.trim() || null,
+            logoUrl: logoUrl.trim() || null,
+          }),
+        },
+      );
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast({
+          tone: "danger",
+          title: "Could not save portal branding",
+          description: data.error,
+        });
+        return;
+      }
+      toast({
+        tone: "success",
+        title: "White-label portal branding saved",
+        description: "Client viewers now see the updated logo and portal title.",
+      });
+      router.refresh();
+    } finally {
+      setSavingBranding(false);
+    }
+  };
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -617,23 +660,69 @@ export function ClientDetailView({
           <Card className="lg:col-span-5">
             <CardHeader>
               <div>
-                <CardTitle>Client Audit Activity</CardTitle>
-                <CardDescription>Immutable audit trail for {client.code}</CardDescription>
+                <CardTitle>White-Label Client Portal</CardTitle>
+                <CardDescription>
+                  Customize logo &amp; portal title for {client.code} CLIENT_VIEWER users
+                </CardDescription>
               </div>
             </CardHeader>
-            <CardContent className="divide-y divide-border-subtle">
-              {auditLogs.length === 0 ? (
-                <p className="text-xs text-fg-tertiary">No audit events recorded yet.</p>
-              ) : (
-                auditLogs.map((log) => (
-                  <div key={log.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                    <Badge variant="code">{log.action}</Badge>
-                    <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
-                      {log.createdAt.slice(0, 16).replace("T", " ")} UTC
-                    </span>
-                  </div>
-                ))
-              )}
+            <CardContent className="space-y-4">
+              <form onSubmit={handleSaveBranding} className="space-y-3 text-xs">
+                <div>
+                  <label className="mb-1 block font-medium text-fg-secondary">
+                    Portal Title
+                  </label>
+                  <Input
+                    disabled={!canEdit}
+                    placeholder={`${client.name} Executive Portal`}
+                    value={portalTitle}
+                    onChange={(e) => setPortalTitle(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-fg-secondary">
+                    White-Label Logo URL (https:// or /path)
+                  </label>
+                  <Input
+                    disabled={!canEdit}
+                    placeholder="https://cdn.example.com/logo.svg"
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEdit && (
+                    <Button type="submit" size="sm" loading={savingBranding}>
+                      Save Portal Branding
+                    </Button>
+                  )}
+                  <Button size="sm" variant="secondary" asChild>
+                    <Link href={`/portal?clientId=${encodeURIComponent(client.id)}`}>
+                      Preview Portal
+                    </Link>
+                  </Button>
+                </div>
+              </form>
+
+              <div className="border-t border-border-subtle pt-3">
+                <div className="mb-2 text-xs font-semibold text-fg-primary">
+                  Recent Audit Activity
+                </div>
+                <div className="divide-y divide-border-subtle">
+                  {auditLogs.length === 0 ? (
+                    <p className="text-xs text-fg-tertiary">No audit events recorded yet.</p>
+                  ) : (
+                    auditLogs.slice(0, 6).map((log) => (
+                      <div key={log.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                        <Badge variant="code">{log.action}</Badge>
+                        <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
+                          {log.createdAt.slice(0, 16).replace("T", " ")} UTC
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
