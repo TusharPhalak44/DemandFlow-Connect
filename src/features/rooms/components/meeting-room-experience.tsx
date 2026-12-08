@@ -1389,8 +1389,9 @@ export function MeetingRoomExperience({
                     {formatInTimeZone(
                       new Date(initialData.booking.startAt),
                       initialData.booking.prospectTimezone,
-                      "EEE, MMM d · h:mm a zzz",
-                    )}
+                      "EEE, MMM d · h:mm a",
+                    )}{" "}
+                    ({initialData.booking.prospectTimezone})
                   </p>
                   <div className="font-mono text-2xl font-semibold text-accent tabular-nums">
                     {formatDuration(countdownSec)}

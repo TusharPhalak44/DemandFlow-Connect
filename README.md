@@ -60,15 +60,14 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 
 ## Known issues & Live Verification Status
 
-- **Google sign-in ("Server configuration" error)**: **Resolved & verified** (`8d2043f`). Root cause was `[auth][error] AdapterError: Unknown argument 'image'` from `@auth/prisma-adapter` against `User.avatarUrl`. Fixed via `createDemandFlowAdapter` (`src/features/auth/server/adapter.ts`), added an invite-only `/signin?error=NotInvited` banner for unknown accounts, seeded `falaktushar8@gmail.com` as `ADMIN` in TaRaj Global (and `REP` on campaign `1010-02`), and verified Google Sign-In live in Chrome.
-- **LiveKit Cloud two-participant video rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`, ~205ms connect) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, raise hand, reactions, chat, screen-share trigger, `REC` + consent banner, and auto-disconnect on End). LiveKit Cloud Egress S3 upload activates automatically once `S3_BUCKET`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are set in `.env.local` (currently uses local dev storage under `./storage/recordings/`).
-- **Phase 5 AI Transcription & MoM**: Runs live with `DEEPGRAM_API_KEY` + `GEMINI_API_KEY` in `.env.local`, and automatically falls back to deterministic Dev Mock mode (diarized English + Hinglish transcript, structured MoM, Live AI Assist, PDF/DOCX export) when keys are unset. Zero audio/transcript data is ever sent to AI without explicit per-booking consent.
-- **Live Google Calendar E2E test**: Ready to run once `falaktushar8@gmail.com` is saved under **Google Auth Platform → Audience → Test users** on Google Cloud project `qtranscript` (while the OAuth consent screen is in Testing mode; currently Google returns `403 access_denied` until saved):
-  1. Sign in via Google on `/signin` as `falaktushar8@gmail.com` (or use `DEV_LOGIN` for local dev).
-  2. Open `/settings` and click **Connect Google Calendar**, approving the narrow `calendar.freebusy` + `calendar.events` scopes.
-  3. Open `/book/1010-02-x7k2p`, filter to **Tushar Phalak**, and note two open slots on tomorrow's date.
-  4. In Google Calendar, add a 30-min Busy event on the first slot, click **Sync now** on `/settings`, and reload `/book/1010-02-x7k2p` to verify that slot disappears.
-  5. Book the second slot on `/book/1010-02-x7k2p` and verify the new event + prospect invite appear in Google Calendar.
+- **Google Sign-In (`falaktushar8@gmail.com` as `ADMIN`)**: **Verified live** (`0` console errors, immediate redirect to `/` as `Tushar Phalak · Admin`). The prior `[auth][error] AdapterError: Unknown argument 'image'` issue is permanently resolved (`8d2043f`).
+- **LiveKit Cloud Two-Participant Video Rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, screen share, raise hand, reactions, chat, Host-only Live AI Assist, recording, and auto-disconnect on End). LiveKit Cloud Egress S3 MP4 upload activates automatically once `S3_BUCKET`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are configured (currently saves locally under `./storage/recordings/`).
+- **Gemini AI (`gemini-3.5-flash`) Live AI Assist & Structured MoM**: **Verified live** (`200 OK` against Google Generative Language API — live rolling notes, suggested questions, structured MoM with sales signals + action items, and real token/USD cost telemetry).
+- **Google Calendar OAuth & Sync**: **OAuth consent & encrypted token exchange verified live** (`calendar.connected` logged for `falaktushar8@gmail.com`). The subsequent `freeBusy.query` returned `403` solely because **Google Calendar API** is not yet enabled on GCP project `797571235408` (`qtranscript`). Enable it at `https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=797571235408`, then click **Sync now** on `/settings`.
+- **Pending Live Provider Keys in `.env.local`**:
+  - **Deepgram (`DEEPGRAM_API_KEY`)**: Currently returns `401 INVALID_AUTH` (replace with a standard 40-character API key generated in Deepgram Console; falls back to dev mock transcript when local recordings have no audio track).
+  - **Resend (`RESEND_API_KEY`, `EMAIL_FROM`)**: Not yet saved in `.env.local` (currently uses Dev Console Mailer with full `.ics` and branded MoM preview).
+  - **Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`)**: Not yet saved in `.env.local` (currently uses local dev bypass).
 
 ---
 
