@@ -3,6 +3,7 @@ import { BookingStatus, RecordingStatus } from "@prisma/client";
 import { getPrisma } from "@/lib/db";
 import { receiveLiveKitWebhookEvent } from "@/features/rooms/server/livekit-service";
 import { resolveBookingStatusOnRoomEvent } from "@/features/rooms/lib/room-window";
+import { enqueueRecordingJob } from "@/features/ai-mom/server/job-queue";
 
 function extractBookingIdFromRoomName(roomName?: string): string | null {
   if (!roomName || !roomName.startsWith("dfc-")) return null;
@@ -39,6 +40,14 @@ export async function POST(request: Request) {
             lastError: event.egressInfo.error || null,
           },
         });
+
+        if (!failed) {
+          await enqueueRecordingJob({
+            orgId: rec.orgId,
+            bookingId: rec.bookingId,
+            recordingId: rec.id,
+          }).catch(() => null);
+        }
       }
     }
 

@@ -17,6 +17,7 @@ import { BookingConfirmationEmail } from "../templates/booking-confirmation";
 import { BookingReminderEmail } from "../templates/booking-reminder";
 import { BookingRescheduledEmail } from "../templates/booking-rescheduled";
 import { BookingCancelledEmail } from "../templates/booking-cancelled";
+import { BookingMomEmail } from "../templates/booking-mom";
 
 export interface EmailAttachment {
   filename: string;
@@ -416,4 +417,58 @@ export async function sendSingleBookingReminderEmail(params: {
       Cancel: cancelUrl,
     },
   });
+}
+
+export async function sendBookingMomEmails(params: {
+  bookingId: string;
+  meetingTitle: string;
+  meetingDateLabel: string;
+  hostName: string;
+  hostEmail: string;
+  contactName: string;
+  contactEmail: string;
+  summary: string;
+  keyPoints: string[];
+  decisions: string[];
+  nextSteps: string[];
+  actionItems: Array<{
+    title: string;
+    ownerName: string;
+    dueDate: string | null;
+    completed: boolean;
+  }>;
+}) {
+  const recipients = [
+    { name: params.contactName, email: params.contactEmail },
+    ...(params.hostEmail.toLowerCase() !== params.contactEmail.toLowerCase()
+      ? [{ name: params.hostName, email: params.hostEmail }]
+      : []),
+  ];
+
+  const results = await Promise.all(
+    recipients.map((r) =>
+      deliverEmail({
+        to: r.email,
+        subject: `Minutes of Meeting: ${params.meetingTitle}`,
+        react: React.createElement(BookingMomEmail, {
+          recipientName: r.name,
+          meetingTitle: params.meetingTitle,
+          meetingDateLabel: params.meetingDateLabel,
+          hostName: params.hostName,
+          contactName: params.contactName,
+          summary: params.summary,
+          keyPoints: params.keyPoints,
+          decisions: params.decisions,
+          nextSteps: params.nextSteps,
+          actionItems: params.actionItems,
+        }),
+        meta: {
+          Booking: params.bookingId,
+          ActionItems: String(params.actionItems.length),
+        },
+      }),
+    ),
+  );
+
+  return results;
 }

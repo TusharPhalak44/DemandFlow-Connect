@@ -6,6 +6,10 @@ import {
 import { resolveCampaignMomTemplate } from "../lib/templates";
 import { GeminiMomProvider, MockMomProvider } from "./ai-provider";
 import { transcribeRecording } from "./deepgram-service";
+import {
+  assertHostOnlyLiveAssist,
+  HostOnlyLiveAssistError,
+} from "./notes-service";
 
 describe("Privacy & Consent Gating — zero data sent to AI without consent", () => {
   it("assertAiConsentGranted throws AiConsentRequiredError (403) when false or nullish", () => {
@@ -98,5 +102,12 @@ describe("Privacy & Consent Gating — zero data sent to AI without consent", ()
     expect(result.piiRedacted).toBe(true);
     expect(result.fullText).toContain("[REDACTED_EMAIL]");
     expect(result.fullText).toContain("[REDACTED_PHONE]");
+  });
+
+  it("blocks Guest callers from Host-only Live AI Assist with 403", () => {
+    expect(() => assertHostOnlyLiveAssist("GUEST")).toThrow(
+      HostOnlyLiveAssistError,
+    );
+    expect(() => assertHostOnlyLiveAssist("HOST")).not.toThrow();
   });
 });

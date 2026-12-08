@@ -32,6 +32,7 @@ import {
   startLiveKitCompositeRecording,
   stopLiveKitCompositeRecording,
 } from "./livekit-service";
+import { enqueueRecordingJob } from "@/features/ai-mom/server/job-queue";
 
 export class RoomAccessError extends Error {
   status: number;
@@ -202,6 +203,7 @@ export async function getRoomBootstrapData(params: {
       prospectName: booking.contact.name,
       prospectCompany: booking.contact.company,
       prospectTimezone: booking.prospectTimezone,
+      aiConsentGranted: booking.aiConsentGranted,
     },
     caller: {
       role: caller.role,
@@ -780,7 +782,15 @@ export async function stopBookingRecording(params: {
         durationSec: computedDuration,
       },
     });
-    return { stopped: true, recording: updated };
+    if (caller.booking.aiConsentGranted) {
+    await enqueueRecordingJob({
+      orgId: caller.booking.orgId,
+      bookingId: caller.booking.id,
+      recordingId: updated.id,
+    }).catch(() => null);
+  }
+
+  return { stopped: true, recording: updated };
   }
 
   // Local dev storage path: persist file (or lightweight metadata artifact) under ./storage/recordings
@@ -841,6 +851,14 @@ export async function stopBookingRecording(params: {
       },
     },
   });
+
+  if (caller.booking.aiConsentGranted) {
+    await enqueueRecordingJob({
+      orgId: caller.booking.orgId,
+      bookingId: caller.booking.id,
+      recordingId: updated.id,
+    }).catch(() => null);
+  }
 
   return { stopped: true, recording: updated };
 }
