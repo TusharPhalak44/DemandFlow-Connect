@@ -61,7 +61,8 @@ const PRIMARY_NAV: NavItem[] = [
 
 const SURFACE_NAV: NavItem[] = [
   { label: "Agent Slot Picker", href: "/book/1010-02-x7k2p", icon: CalendarClock },
-  { label: "Public Booking", href: "/meet/arjun-mehta/discovery-30", icon: Globe },
+  { label: "Meeting Types", href: "/settings/meeting-types", icon: Globe },
+  { label: "Public Booking", href: "/meet/arjun-mehta", icon: Globe },
 ];
 
 const SYSTEM_NAV: NavItem[] = [
