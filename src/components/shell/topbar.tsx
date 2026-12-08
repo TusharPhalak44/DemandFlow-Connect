@@ -26,7 +26,64 @@ export interface TopBarProps {
 export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
-  const [unreadCount, setUnreadCount] = React.useState(2);
+  const [unreadCount, setUnreadCount] = React.useState(0);
+  const [notifications, setNotifications] = React.useState<
+    Array<{
+      id: string;
+      type: string;
+      title: string;
+      body: string;
+      href: string | null;
+      readAt: string | null;
+      createdAt: string;
+    }>
+  >([]);
+
+  const loadNotifications = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        unreadCount?: number;
+        notifications?: typeof notifications;
+      };
+      setUnreadCount(data.unreadCount ?? 0);
+      setNotifications(data.notifications ?? []);
+    } catch {
+      // ignore unauthenticated or transient errors
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  const handleMarkAllRead = async () => {
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    }).catch(() => null);
+    setUnreadCount(0);
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })),
+    );
+  };
+
+  const handleMarkOneRead = async (id: string) => {
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notificationId: id }),
+    }).catch(() => null);
+    setNotifications((prev) => {
+      const next = prev.map((n) =>
+        n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n,
+      );
+      setUnreadCount(next.filter((n) => !n.readAt).length);
+      return next;
+    });
+  };
 
   const handleStartMeeting = () => {
     toast({
@@ -130,7 +187,7 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
         </Tooltip>
 
         {/* Notifications Popover */}
-        <Popover.Root>
+        <Popover.Root onOpenChange={(open) => open && void loadNotifications()}>
           <Popover.Trigger asChild>
             <Button
               variant="ghost"
@@ -141,9 +198,11 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
               <Bell className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={1.5} />
               {unreadCount > 0 && (
                 <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-live sm:top-2 sm:right-2"
-                />
+                  aria-label={`${unreadCount} unread notifications`}
+                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-live px-1 font-mono text-[9px] font-bold text-canvas"
+                >
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
               )}
             </Button>
           </Popover.Trigger>
@@ -154,59 +213,66 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
               className="surface-glass z-50 w-80 rounded-card border border-border-default p-3"
             >
               <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-xs font-semibold text-fg-primary">Notifications</span>
+                <span className="text-xs font-semibold text-fg-primary">
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+                </span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setUnreadCount(0)}
+                    onClick={handleMarkAllRead}
                     className="text-[11px] font-medium text-accent hover:underline cursor-pointer"
                   >
                     Mark all read
                   </button>
                 )}
               </div>
-              <div className="space-y-2">
-                <div className="rounded-control border border-live-border bg-live-soft/60 p-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-fg-primary">
-                    <LivePulseDot tone="live" />
-                    <span>Lobby waiting · df-1010-kinetix</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-fg-secondary">
-                    Maya Lin (Kinetix Robotics) is ready to join.
+              <div className="max-h-80 space-y-2 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-fg-tertiary">
+                    You&apos;re all caught up — no notifications yet.
                   </p>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      className="h-7 px-2.5 text-[11px]"
-                      onClick={() => {
-                        setUnreadCount((c) => Math.max(0, c - 1));
-                        toast({ tone: "success", title: "Maya Lin admitted to room" });
-                      }}
-                    >
-                      Admit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2.5 text-[11px]"
-                      onClick={() => {
-                        setUnreadCount((c) => Math.max(0, c - 1));
-                        toast({ tone: "warning", title: "Guest denied entry" });
-                      }}
-                    >
-                      Deny
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="rounded-control border border-border-subtle bg-surface/80 p-2.5">
-                  <div className="text-xs font-medium text-fg-primary">
-                    AI MoM ready for approval
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-fg-secondary">
-                    Solstice Commerce · 4 action items extracted from transcript.
-                  </p>
-                </div>
+                ) : (
+                  notifications.map((item) => {
+                    const isUnread = !item.readAt;
+                    const cardInner = (
+                      <div
+                        className={cn(
+                          "rounded-control border p-2.5 transition-colors",
+                          isUnread
+                            ? "border-accent/40 bg-accent-soft/35"
+                            : "border-border-subtle bg-surface/80 opacity-80",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-medium text-fg-primary">
+                          <span className="truncate">{item.title}</span>
+                          {isUnread && <LivePulseDot tone="live" />}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-fg-secondary">
+                          {item.body}
+                        </p>
+                      </div>
+                    );
+                    return item.href ? (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        onClick={() => void handleMarkOneRead(item.id)}
+                        className="block"
+                      >
+                        {cardInner}
+                      </Link>
+                    ) : (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void handleMarkOneRead(item.id)}
+                        className="block w-full text-left cursor-pointer"
+                      >
+                        {cardInner}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </Popover.Content>
           </Popover.Portal>

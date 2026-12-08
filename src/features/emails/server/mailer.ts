@@ -18,6 +18,7 @@ import { BookingReminderEmail } from "../templates/booking-reminder";
 import { BookingRescheduledEmail } from "../templates/booking-rescheduled";
 import { BookingCancelledEmail } from "../templates/booking-cancelled";
 import { BookingMomEmail } from "../templates/booking-mom";
+import { DigestSummaryEmail } from "../templates/digest-summary";
 
 export interface EmailAttachment {
   filename: string;
@@ -471,4 +472,34 @@ export async function sendBookingMomEmails(params: {
   );
 
   return results;
+}
+
+export async function sendDigestSummaryEmail(params: {
+  to: string;
+  recipientName: string;
+  orgName: string;
+  dateLabel: string;
+  newBookingsCount: number;
+  noShowsCount: number;
+  overdueActionItemsCount: number;
+  highlights: Array<{ label: string; detail: string }>;
+}) {
+  return deliverEmail({
+    to: params.to,
+    subject: `DemandFlow Digest (${params.dateLabel}): ${params.newBookingsCount} booked · ${params.noShowsCount} no-shows · ${params.overdueActionItemsCount} overdue`,
+    react: React.createElement(DigestSummaryEmail, {
+      recipientName: params.recipientName,
+      orgName: params.orgName,
+      dateLabel: params.dateLabel,
+      newBookingsCount: params.newBookingsCount,
+      noShowsCount: params.noShowsCount,
+      overdueActionItemsCount: params.overdueActionItemsCount,
+      highlights: params.highlights,
+    }),
+    meta: {
+      Org: params.orgName,
+      NewBookings: String(params.newBookingsCount),
+      OverdueItems: String(params.overdueActionItemsCount),
+    },
+  });
 }

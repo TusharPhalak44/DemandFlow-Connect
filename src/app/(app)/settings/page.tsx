@@ -7,6 +7,7 @@ import { TeamManagement } from "@/features/team/components/team-management";
 import { listOrgCalendarConnections } from "@/features/calendar/server/calendar-service";
 import { isGoogleCalendarOAuthConfigured } from "@/features/calendar/server/google-client";
 import { getOrgPrivacyAndAiUsage } from "@/features/ai-mom/server/notes-service";
+import { getOrgNotificationSettings } from "@/features/notifications/server/notification-service";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,13 @@ export default async function SettingsPage() {
 
   try {
     const actor = requireRole(session, SETTINGS_ALLOWED_ROLES);
-    const [{ users, auditLogs }, calData, privacyUsage] = await Promise.all([
-      listOrgTeam(session),
-      listOrgCalendarConnections(session),
-      getOrgPrivacyAndAiUsage(session),
-    ]);
+    const [{ users, auditLogs }, calData, privacyUsage, notificationSettings] =
+      await Promise.all([
+        listOrgTeam(session),
+        listOrgCalendarConnections(session),
+        getOrgPrivacyAndAiUsage(session),
+        getOrgNotificationSettings(session),
+      ]);
 
     return (
       <TeamManagement
@@ -33,6 +36,7 @@ export default async function SettingsPage() {
         calendarConnections={calData.connections}
         googleOAuthConfigured={isGoogleCalendarOAuthConfigured()}
         privacyUsage={privacyUsage}
+        notificationSettings={notificationSettings}
       />
     );
   } catch (err) {

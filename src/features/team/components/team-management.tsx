@@ -28,6 +28,10 @@ import {
   PrivacyUsageCard,
   type OrgPrivacyUsageData,
 } from "@/features/ai-mom/components/privacy-usage-card";
+import {
+  NotificationSettingsCard,
+  type NotificationSettingsDTO,
+} from "@/features/notifications/components/notification-settings-card";
 
 export interface TeamManagementProps {
   currentUserId: string;
@@ -36,6 +40,7 @@ export interface TeamManagementProps {
   calendarConnections: CalendarConnectionItem[];
   googleOAuthConfigured: boolean;
   privacyUsage: OrgPrivacyUsageData;
+  notificationSettings: NotificationSettingsDTO;
 }
 
 export function TeamManagement({
@@ -45,6 +50,7 @@ export function TeamManagement({
   calendarConnections,
   googleOAuthConfigured,
   privacyUsage,
+  notificationSettings,
 }: TeamManagementProps) {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
@@ -375,6 +381,9 @@ export function TeamManagement({
 
       {/* AI Privacy, Retention & Cost Telemetry */}
       <PrivacyUsageCard initialData={privacyUsage} />
+
+      {/* Notifications & Daily Digest (Slack / Email) */}
+      <NotificationSettingsCard initialData={notificationSettings} />
 
       {/* Appearance + Recent Audit Log */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

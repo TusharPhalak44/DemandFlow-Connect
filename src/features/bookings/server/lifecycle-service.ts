@@ -38,6 +38,7 @@ import {
   buildGuestRoomJoinUrl,
   createGuestRoomToken,
 } from "@/features/rooms/lib/room-token";
+import { createNotificationsForUsers } from "@/features/notifications/server/notification-service";
 
 export class BookingConflictError extends Error {
   status = 409;
@@ -893,6 +894,17 @@ export async function updateBookingOutcomeAsUser(params: {
   });
 
   await skipPendingRemindersForBooking(booking.orgId, booking.id);
+
+  if (params.outcome === "NO_SHOW") {
+    await createNotificationsForUsers({
+      orgId: booking.orgId,
+      userIds: [booking.hostUserId, booking.bookedByUserId ?? ""].filter(Boolean),
+      type: "NO_SHOW",
+      title: `No-show recorded: ${booking.contact.name}`,
+      body: `${booking.campaign?.code ?? "Meeting"} was marked No-Show. Follow up to reschedule.`,
+      href: "/calendar",
+    }).catch(() => null);
+  }
 
   return {
     bookingId: updated.id,

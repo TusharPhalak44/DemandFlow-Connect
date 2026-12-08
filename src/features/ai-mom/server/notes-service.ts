@@ -26,6 +26,7 @@ export class NotesServiceError extends Error {
 }
 import { formatRecipientMeetingTime } from "@/features/reminders/lib/reminder-timing";
 import { sendBookingMomEmails } from "@/features/emails/server/mailer";
+import { createNotificationsForUsers } from "@/features/notifications/server/notification-service";
 import { resolveRoomCaller } from "@/features/rooms/server/room-service";
 import {
   assertAiConsentGranted,
@@ -641,6 +642,15 @@ export async function approveAndEmailBookingMom(
       },
     },
   });
+
+  await createNotificationsForUsers({
+    orgId: actor.orgId,
+    userIds: [booking.hostUserId, actor.id],
+    type: "MOM_APPROVED",
+    title: `MoM approved: ${meetingTitle}`,
+    body: `Approved Minutes of Meeting sent to ${booking.contact.name}.`,
+    href: "/follow-ups",
+  }).catch(() => null);
 
   return {
     approvedAt: now.toISOString(),
