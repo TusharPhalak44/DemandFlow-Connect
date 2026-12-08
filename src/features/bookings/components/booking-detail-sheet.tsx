@@ -24,15 +24,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
+import { AnimatedTabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { CampaignColorId } from "@/lib/tokens";
 import type { BookingDetailDTO } from "@/features/bookings/server/lifecycle-service";
 import type { ComputedSlotDay } from "@/features/scheduling/lib/compute-slots";
+import { BookingNotesPanel } from "@/features/ai-mom/components/booking-notes-panel";
 
 export interface BookingDetailSheetProps {
   bookingId: string | null;
   viewerTimezone: string;
+  initialTab?: "details" | "notes";
   onClose: () => void;
   onMutated?: () => void;
 }
@@ -65,15 +68,22 @@ const ACTION_LABELS: Record<string, string> = {
   "room.ended": "Meeting ended",
   "room.recording_started": "Recording started",
   "room.recording_stopped": "Recording saved",
+  "ai.consent_granted": "AI transcription consent granted",
+  "ai.consent_revoked": "AI transcription consent revoked",
+  "ai.mom_generated": "AI transcript & MoM generated",
+  "ai.mom_edited": "Minutes of Meeting edited",
+  "mom.approved_and_sent": "MoM approved & emailed",
 };
 
 export function BookingDetailSheet({
   bookingId,
   viewerTimezone,
+  initialTab = "details",
   onClose,
   onMutated,
 }: BookingDetailSheetProps) {
   const { toast } = useToast();
+  const [sheetTab, setSheetTab] = React.useState<"details" | "notes">(initialTab);
   const [loading, setLoading] = React.useState(false);
   const [detail, setDetail] = React.useState<BookingDetailDTO | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
@@ -117,10 +127,11 @@ export function BookingDetailSheet({
       return;
     }
     setPanel("none");
+    setSheetTab(initialTab);
     setReason("");
     setSelectedSlot(null);
     loadDetail(bookingId);
-  }, [bookingId, loadDetail]);
+  }, [bookingId, initialTab, loadDetail]);
 
   const openReschedulePanel = async () => {
     if (!detail) return;
@@ -295,6 +306,20 @@ export function BookingDetailSheet({
             </Dialog.Close>
           </div>
 
+          {detail && (
+            <div className="border-b border-border-subtle px-5 py-2.5">
+              <AnimatedTabs
+                layoutGroupId="booking-detail-sheet-tabs"
+                value={sheetTab}
+                onChange={(v) => setSheetTab(v as "details" | "notes")}
+                items={[
+                  { value: "details", label: "Details" },
+                  { value: "notes", label: "Notes & AI MoM" },
+                ]}
+              />
+            </div>
+          )}
+
           {/* Sheet Body */}
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
             {loading && (
@@ -315,7 +340,32 @@ export function BookingDetailSheet({
               </div>
             )}
 
-            {!loading && detail && (
+            {!loading && detail && sheetTab === "notes" && (
+              <BookingNotesPanel
+                bookingId={detail.id}
+                canMutate={detail.canMutate}
+                meetingTitle={
+                  detail.campaign
+                    ? `${detail.campaign.code} · ${detail.campaign.name}`
+                    : detail.contact.name
+                }
+                meetingDateLabel={formatInTimeZone(
+                  new Date(detail.startAt),
+                  viewerTimezone,
+                  "EEE, MMM d, yyyy · h:mm a zzz",
+                )}
+                hostName={detail.host.name}
+                contactName={detail.contact.name}
+                contactCompany={detail.contact.company}
+                campaignName={detail.campaign?.name ?? null}
+                onMutated={() => {
+                  loadDetail(detail.id);
+                  onMutated?.();
+                }}
+              />
+            )}
+
+            {!loading && detail && sheetTab === "details" && (
               <>
                 {/* Status + Time Card */}
                 <div className="rounded-control border border-border-subtle bg-surface/80 p-4 space-y-3">

@@ -44,6 +44,11 @@ import {
   updateCampaignRulesAction,
   updateCampaignTeamAction,
 } from "@/features/campaigns/server/actions";
+import {
+  DEFAULT_MOM_TEMPLATES,
+  resolveCampaignMomTemplate,
+  type MomTemplatePreset,
+} from "@/features/ai-mom/lib/templates";
 import { cn } from "@/lib/utils";
 
 interface IntakeFieldRow {
@@ -79,6 +84,8 @@ interface BuilderProps {
     bookingSlug: string;
     linkExpiresAt: string | null;
     archivedAt: string | null;
+    momTemplateType?: string | null;
+    momTemplateConfig?: unknown;
     rules: {
       durationMin: number;
       bufferBefore: number;
@@ -156,6 +163,78 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
   // 4. Intake form drag-to-reorder state
   const [fields, setFields] = React.useState<IntakeFieldRow[]>(campaign.intakeFields);
   const [savingIntake, setSavingIntake] = React.useState(false);
+
+  // 6. Campaign AI MoM Template state
+  const resolvedMomTemplate = React.useMemo(
+    () =>
+      resolveCampaignMomTemplate(
+        campaign.momTemplateType,
+        campaign.momTemplateConfig,
+      ),
+    [campaign.momTemplateType, campaign.momTemplateConfig],
+  );
+  const [momPreset, setMomPreset] = React.useState<MomTemplatePreset>(
+    resolvedMomTemplate.preset,
+  );
+  const [momLabel, setMomLabel] = React.useState(
+    resolvedMomTemplate.config.label,
+  );
+  const [momFocusAreas, setMomFocusAreas] = React.useState(
+    resolvedMomTemplate.config.focusAreas.join("\n"),
+  );
+  const [momInstructions, setMomInstructions] = React.useState(
+    resolvedMomTemplate.config.customInstructions,
+  );
+  const [savingMomTemplate, setSavingMomTemplate] = React.useState(false);
+
+  const handleApplyMomPreset = (nextPreset: MomTemplatePreset) => {
+    setMomPreset(nextPreset);
+    const tpl = DEFAULT_MOM_TEMPLATES[nextPreset];
+    setMomLabel(tpl.label);
+    setMomFocusAreas(tpl.focusAreas.join("\n"));
+    setMomInstructions(tpl.customInstructions);
+  };
+
+  const handleSaveMomTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingMomTemplate(true);
+    try {
+      const focusAreas = momFocusAreas
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await fetch(
+        `/api/campaigns/${encodeURIComponent(campaign.id)}/mom-template`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            momTemplateType: momPreset,
+            label: momLabel.trim(),
+            focusAreas: focusAreas.length > 0 ? focusAreas : ["Core discussion points"],
+            customInstructions: momInstructions.trim(),
+          }),
+        },
+      );
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast({
+          tone: "danger",
+          title: "Could not save AI MoM template",
+          description: data.error,
+        });
+        return;
+      }
+      toast({
+        tone: "success",
+        title: "Campaign AI MoM template saved",
+        description: `Meetings under ${campaign.code} will now use ${momLabel}.`,
+      });
+      router.refresh();
+    } finally {
+      setSavingMomTemplate(false);
+    }
+  };
 
   // 5. Booking link state
   const [bookingSlug, setBookingSlug] = React.useState(campaign.bookingSlug);
@@ -385,6 +464,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
           { value: "rules", label: "Rules" },
           { value: "intake", label: "Intake Form", count: fields.length },
           { value: "link", label: "Booking Link" },
+          { value: "mom", label: "AI MoM" },
         ]}
       />
 
@@ -1145,6 +1225,93 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* TAB 6: AI MoM TEMPLATE */}
+      {tab === "mom" && (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>AI Minutes of Meeting Template</CardTitle>
+              <CardDescription>
+                Tailor how Gemini structures summaries, objections, sales signals,
+                and live host questions for {campaign.code} meetings.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSaveMomTemplate} className="max-w-2xl space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-fg-secondary">
+                    Template Preset
+                  </label>
+                  <Select
+                    disabled={!canEdit}
+                    value={momPreset}
+                    onValueChange={(v) =>
+                      handleApplyMomPreset(v as MomTemplatePreset)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="DISCOVERY">Discovery Call</SelectItem>
+                      <SelectItem value="DEMO">Product Demo</SelectItem>
+                      <SelectItem value="EXECUTIVE">Executive / QBR</SelectItem>
+                      <SelectItem value="CUSTOM">Custom Template</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-fg-secondary">
+                    Template Label
+                  </label>
+                  <Input
+                    disabled={!canEdit}
+                    required
+                    value={momLabel}
+                    onChange={(e) => setMomLabel(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-fg-secondary">
+                  Focus Areas (one per line)
+                </label>
+                <textarea
+                  rows={4}
+                  disabled={!canEdit}
+                  value={momFocusAreas}
+                  onChange={(e) => setMomFocusAreas(e.target.value)}
+                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-fg-secondary">
+                  Custom AI Instructions
+                </label>
+                <textarea
+                  rows={3}
+                  disabled={!canEdit}
+                  value={momInstructions}
+                  onChange={(e) => setMomInstructions(e.target.value)}
+                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                />
+              </div>
+
+              {canEdit && (
+                <Button type="submit" disabled={savingMomTemplate}>
+                  {savingMomTemplate ? "Saving…" : "Save AI MoM Template"}
+                </Button>
+              )}
+            </form>
+          </CardContent>
+        </Card>
       )}
     </PageTransition>
   );

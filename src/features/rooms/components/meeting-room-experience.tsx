@@ -14,6 +14,8 @@ import {
 import { formatInTimeZone } from "date-fns-tz";
 import {
   AlertCircle,
+  Bot,
+  Captions,
   Check,
   Clock,
   Copy,
@@ -23,13 +25,16 @@ import {
   Hand,
   LayoutGrid,
   Link2,
+  Loader2,
   MessageSquare,
   Mic,
   MicOff,
   MonitorUp,
   PhoneOff,
+  RefreshCw,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Smile,
   Sparkles,
   Square,
@@ -71,6 +76,7 @@ export interface RoomBootstrapClientData {
     prospectName: string;
     prospectCompany: string | null;
     prospectTimezone: string;
+    aiConsentGranted?: boolean;
   };
   caller: {
     role: "HOST" | "GUEST";
@@ -270,8 +276,25 @@ export function MeetingRoomExperience({
   const [reactionPickerOpen, setReactionPickerOpen] = React.useState(false);
   const [callElapsedSec, setCallElapsedSec] = React.useState(0);
 
-  // Side panel (chat / participants & lobby)
-  const [sidePanel, setSidePanel] = React.useState<"none" | "chat" | "people">("none");
+  // Side panel (chat / participants & lobby / host-only AI assist)
+  const [sidePanel, setSidePanel] = React.useState<"none" | "chat" | "people" | "ai">("none");
+  const [aiConsentGranted, setAiConsentGranted] = React.useState(
+    Boolean(initialData.booking.aiConsentGranted),
+  );
+  const [consentBusy, setConsentBusy] = React.useState(false);
+  const [captionsEnabled, setCaptionsEnabled] = React.useState(false);
+  const [captionLines, setCaptionLines] = React.useState<
+    Array<{ id: string; speaker: string; text: string }>
+  >([]);
+  const [manualCaptionText, setManualCaptionText] = React.useState("");
+  const speechRecRef = React.useRef<{ stop: () => void } | null>(null);
+  const [aiAssistLoading, setAiAssistLoading] = React.useState(false);
+  const [aiAssistData, setAiAssistData] = React.useState<{
+    rollingNotes: string[];
+    suggestedQuestions: string[];
+    sentiment: string;
+  } | null>(null);
+  const [aiAssistError, setAiAssistError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState(initialData.messages);
   const [unreadChat, setUnreadChat] = React.useState(0);
   const [chatText, setChatText] = React.useState("");
@@ -568,6 +591,9 @@ export function MeetingRoomExperience({
             raised?: boolean;
             senderName?: string;
             active?: boolean;
+            text?: string;
+            speaker?: string;
+            granted?: boolean;
           };
           const sender = msg.senderName || participant?.name || "Participant";
           if (msg.type === "reaction" && msg.emoji) {
@@ -594,6 +620,16 @@ export function MeetingRoomExperience({
             }
           } else if (msg.type === "chat_ping") {
             refreshMessages();
+          } else if (msg.type === "caption" && typeof msg.text === "string") {
+            const capId = `cap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const capSpeaker =
+              typeof msg.speaker === "string" ? msg.speaker : sender;
+            setCaptionLines((prev) => [
+              ...prev.slice(-14),
+              { id: capId, speaker: capSpeaker, text: msg.text as string },
+            ]);
+          } else if (msg.type === "ai_consent") {
+            setAiConsentGranted(Boolean(msg.granted));
           }
         } catch {
           // ignore malformed data messages
@@ -1039,6 +1075,177 @@ export function MeetingRoomExperience({
         tone: action === "mute" ? "default" : "warning",
         title: action === "mute" ? "Participant muted" : "Participant removed",
       });
+    }
+  };
+
+  // Toggle AI consent (Host only) + sync over LiveKit DataChannel
+  const handleToggleAiConsent = async (granted: boolean) => {
+    if (!isHost) return;
+    setConsentBusy(true);
+    try {
+      const res = await fetch(
+        `/api/rooms/${encodeURIComponent(initialData.booking.id)}/consent`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ granted }),
+        },
+      );
+      if (!res.ok) {
+        toast({ tone: "danger", title: "Could not update AI consent" });
+        return;
+      }
+      setAiConsentGranted(granted);
+      if (!granted) {
+        setCaptionsEnabled(false);
+        speechRecRef.current?.stop();
+        speechRecRef.current = null;
+      }
+      broadcastRoomEvent({ type: "ai_consent", granted });
+      toast({
+        tone: granted ? "success" : "default",
+        title: granted
+          ? "AI captions & notes consent active"
+          : "AI consent paused",
+      });
+    } finally {
+      setConsentBusy(false);
+    }
+  };
+
+  // Toggle live captions (strictly gated on AI consent)
+  const handleToggleCaptions = () => {
+    if (!aiConsentGranted) {
+      toast({
+        tone: "warning",
+        title: "AI consent required",
+        description: isHost
+          ? "Enable AI Consent in the AI Assist panel before starting live captions."
+          : "The host must enable AI consent before live captions can run.",
+      });
+      if (isHost) setSidePanel("ai");
+      return;
+    }
+
+    if (captionsEnabled) {
+      setCaptionsEnabled(false);
+      speechRecRef.current?.stop();
+      speechRecRef.current = null;
+      return;
+    }
+
+    setCaptionsEnabled(true);
+    if (typeof window !== "undefined") {
+      const SpeechRecCtor =
+        (
+          window as unknown as {
+            SpeechRecognition?: new () => unknown;
+            webkitSpeechRecognition?: new () => unknown;
+          }
+        ).SpeechRecognition ||
+        (
+          window as unknown as {
+            webkitSpeechRecognition?: new () => unknown;
+          }
+        ).webkitSpeechRecognition;
+
+      if (SpeechRecCtor) {
+        try {
+          const rec = new SpeechRecCtor() as {
+            continuous: boolean;
+            interimResults: boolean;
+            lang: string;
+            onresult:
+              | ((ev: {
+                  results: ArrayLike<{
+                    isFinal: boolean;
+                    0: { transcript: string };
+                  }>;
+                }) => void)
+              | null;
+            onerror: (() => void) | null;
+            start: () => void;
+            stop: () => void;
+          };
+          rec.continuous = true;
+          rec.interimResults = false;
+          rec.lang = "en-IN";
+          rec.onresult = (ev) => {
+            const last = ev.results[ev.results.length - 1];
+            const transcript = last?.[0]?.transcript?.trim();
+            if (transcript) {
+              const speakerName = displayName || initialData.caller.displayName;
+              const capId = `cap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+              setCaptionLines((prev) => [
+                ...prev.slice(-14),
+                { id: capId, speaker: speakerName, text: transcript },
+              ]);
+              broadcastRoomEvent({
+                type: "caption",
+                speaker: speakerName,
+                text: transcript,
+              });
+            }
+          };
+          rec.onerror = () => {
+            // SpeechRecognition may be unavailable in headless or unsupported browsers
+          };
+          rec.start();
+          speechRecRef.current = rec;
+        } catch {
+          // Graceful fallback to live caption bar
+        }
+      }
+    }
+  };
+
+  const handleBroadcastManualCaption = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiConsentGranted || !manualCaptionText.trim()) return;
+    const text = manualCaptionText.trim();
+    const speakerName = displayName || initialData.caller.displayName;
+    const capId = `cap-${Date.now()}`;
+    setCaptionLines((prev) => [
+      ...prev.slice(-14),
+      { id: capId, speaker: speakerName, text },
+    ]);
+    broadcastRoomEvent({ type: "caption", speaker: speakerName, text });
+    setManualCaptionText("");
+  };
+
+  // Host-only Live AI Assist fetch (never rendered or callable by Guests)
+  const handleRefreshAiAssist = async () => {
+    if (!isHost) return;
+    setAiAssistLoading(true);
+    setAiAssistError(null);
+    try {
+      const recentLines = [
+        ...captionLines.map((c) => `${c.speaker}: ${c.text}`),
+        ...messages.slice(-10).map((m) => `${m.senderName}: ${m.body}`),
+      ];
+      const res = await fetch(
+        `/api/rooms/${encodeURIComponent(initialData.booking.id)}/ai-assist`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recentLines }),
+        },
+      );
+      const data = (await res.json()) as {
+        assist?: {
+          rollingNotes: string[];
+          suggestedQuestions: string[];
+          sentiment: string;
+        };
+        error?: string;
+      };
+      if (!res.ok || !data.assist) {
+        setAiAssistError(data.error ?? "Unable to refresh Live AI Assist.");
+        return;
+      }
+      setAiAssistData(data.assist);
+    } finally {
+      setAiAssistLoading(false);
     }
   };
 
@@ -1746,6 +1953,33 @@ export function MeetingRoomExperience({
             </div>
           )}
 
+          {/* Live Captions Bar (consent-gated) */}
+          {(captionsEnabled || captionLines.length > 0) && aiConsentGranted && (
+            <div className="mx-auto mt-2 w-full max-w-2xl rounded-control border border-border-default bg-canvas/85 px-3.5 py-2 text-xs backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-fg-tertiary">
+                <span className="flex items-center gap-1.5">
+                  <Captions className="h-3 w-3 text-live" />
+                  Live Captions (EN + HI/Hinglish)
+                </span>
+                <span>{captionsEnabled ? "Listening" : "Paused"}</span>
+              </div>
+              <div className="mt-1 text-fg-primary">
+                {captionLines.length > 0 ? (
+                  <>
+                    <span className="font-semibold text-accent">
+                      {captionLines[captionLines.length - 1]?.speaker}:
+                    </span>{" "}
+                    <span>{captionLines[captionLines.length - 1]?.text}</span>
+                  </>
+                ) : (
+                  <span className="text-fg-tertiary">
+                    Listening for speech — captions stream live to participants…
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Floating Glass Control Dock */}
           <div className="mt-3 flex shrink-0 justify-center">
             <div className="surface-glass relative flex flex-wrap items-center justify-center gap-1.5 rounded-pill border border-border-default px-3 py-2 sm:gap-2">
@@ -1871,6 +2105,33 @@ export function MeetingRoomExperience({
                 )}
               </Button>
 
+              <Button
+                type="button"
+                size="icon-sm"
+                variant={captionsEnabled ? "live" : "secondary"}
+                aria-label="Toggle live captions"
+                onClick={handleToggleCaptions}
+              >
+                <Captions className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
+
+              {/* Host-only Live AI Assist Trigger — NEVER shown to Guests */}
+              {isHost && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={sidePanel === "ai" ? "primary" : "secondary"}
+                  aria-label="Toggle Host AI Assist"
+                  className="h-8 gap-1.5 rounded-pill px-3 text-xs"
+                  onClick={() =>
+                    setSidePanel((p) => (p === "ai" ? "none" : "ai"))
+                  }
+                >
+                  <Bot className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>AI Assist</span>
+                </Button>
+              )}
+
               {/* Host-only Record Button */}
               {isHost && (
                 <Button
@@ -1942,6 +2203,21 @@ export function MeetingRoomExperience({
                   People ({tiles.length})
                   {isHost && waitingLobby.length > 0 ? ` · ${waitingLobby.length}` : ""}
                 </button>
+                {isHost && (
+                  <button
+                    type="button"
+                    onClick={() => setSidePanel("ai")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-control px-2.5 py-1 text-xs font-medium cursor-pointer",
+                      sidePanel === "ai"
+                        ? "bg-accent-soft text-fg-primary"
+                        : "text-fg-tertiary hover:text-fg-primary",
+                    )}
+                  >
+                    <Bot className="h-3 w-3" />
+                    AI
+                  </button>
+                )}
               </div>
               <Button
                 size="icon-sm"
@@ -1953,7 +2229,147 @@ export function MeetingRoomExperience({
               </Button>
             </div>
 
-            {sidePanel === "chat" ? (
+            {sidePanel === "ai" && isHost ? (
+              <div className="flex flex-1 flex-col overflow-y-auto p-4 space-y-4">
+                <div className="rounded-control border border-accent/35 bg-accent-soft/25 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-primary">
+                      <Bot className="h-3.5 w-3.5 text-accent" />
+                      Live AI Sales Copilot
+                    </span>
+                    <Badge variant="accent" className="text-[10px]">
+                      Host-only
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-fg-secondary">
+                    Private rolling notes &amp; suggested questions. Never visible
+                    to guests.
+                  </p>
+                </div>
+
+                {/* Consent Toggle */}
+                <div
+                  className={cn(
+                    "rounded-control border p-3 text-xs",
+                    aiConsentGranted
+                      ? "border-success/35 bg-success-soft/20"
+                      : "border-warning/40 bg-warning-soft/25",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-fg-primary">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {aiConsentGranted ? "AI Consent Active" : "Consent Required"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant={aiConsentGranted ? "ghost" : "primary"}
+                      disabled={consentBusy}
+                      className="h-7 text-[11px]"
+                      onClick={() => handleToggleAiConsent(!aiConsentGranted)}
+                    >
+                      {aiConsentGranted ? "Disable" : "Grant Consent"}
+                    </Button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-fg-secondary">
+                    Required before live captions, transcription, or AI Assist
+                    process call context.
+                  </p>
+                </div>
+
+                {aiConsentGranted && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        className="flex-1"
+                        disabled={aiAssistLoading}
+                        onClick={handleRefreshAiAssist}
+                      >
+                        {aiAssistLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        Refresh Live Notes &amp; Questions
+                      </Button>
+                    </div>
+
+                    {aiAssistError && (
+                      <div className="rounded-control border border-danger/40 bg-danger-soft/50 p-2.5 text-xs text-danger">
+                        {aiAssistError}
+                      </div>
+                    )}
+
+                    {aiAssistData ? (
+                      <div className="space-y-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-fg-tertiary">
+                            Rolling Notes
+                          </span>
+                          <Badge variant="success" className="text-[10px]">
+                            {aiAssistData.sentiment}
+                          </Badge>
+                        </div>
+                        <ul className="list-disc space-y-1.5 pl-4 text-fg-secondary">
+                          {aiAssistData.rollingNotes.map((note, idx) => (
+                            <li key={`rn-${idx}`}>{note}</li>
+                          ))}
+                        </ul>
+
+                        <div className="border-t border-border-subtle pt-3">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-fg-tertiary">
+                            Suggested Next Questions
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            {aiAssistData.suggestedQuestions.map((q, idx) => (
+                              <div
+                                key={`sq-${idx}`}
+                                className="rounded-control border border-border-subtle bg-canvas/70 p-2.5 text-xs text-fg-primary"
+                              >
+                                {q}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-fg-tertiary">
+                        Click &ldquo;Refresh Live Notes &amp; Questions&rdquo; to
+                        analyze live captions and chat for real-time coaching.
+                      </p>
+                    )}
+
+                    {/* Quick Caption Note Broadcast */}
+                    <form
+                      onSubmit={handleBroadcastManualCaption}
+                      className="space-y-1.5 border-t border-border-subtle pt-3"
+                    >
+                      <label className="text-[10px] font-semibold uppercase tracking-wider text-fg-tertiary">
+                        Capture / Stream Caption Line
+                      </label>
+                      <div className="flex gap-1.5">
+                        <Input
+                          value={manualCaptionText}
+                          onChange={(e) => setManualCaptionText(e.target.value)}
+                          placeholder="Add live caption note..."
+                          className="h-8 flex-1 text-xs"
+                        />
+                        <Button
+                          type="submit"
+                          size="icon-sm"
+                          variant="secondary"
+                          aria-label="Broadcast caption"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </form>
+                  </>
+                )}
+              </div>
+            ) : sidePanel === "chat" ? (
               <>
                 <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
                   {messages.length === 0 ? (

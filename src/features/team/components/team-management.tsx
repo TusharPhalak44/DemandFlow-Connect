@@ -24,6 +24,10 @@ import {
   CalendarIntegrationsCard,
   type CalendarConnectionItem,
 } from "@/features/calendar/components/calendar-integrations-card";
+import {
+  PrivacyUsageCard,
+  type OrgPrivacyUsageData,
+} from "@/features/ai-mom/components/privacy-usage-card";
 
 export interface TeamManagementProps {
   currentUserId: string;
@@ -31,6 +35,7 @@ export interface TeamManagementProps {
   initialAuditLogs: AuditLogEntry[];
   calendarConnections: CalendarConnectionItem[];
   googleOAuthConfigured: boolean;
+  privacyUsage: OrgPrivacyUsageData;
 }
 
 export function TeamManagement({
@@ -39,6 +44,7 @@ export function TeamManagement({
   initialAuditLogs,
   calendarConnections,
   googleOAuthConfigured,
+  privacyUsage,
 }: TeamManagementProps) {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
@@ -366,6 +372,9 @@ export function TeamManagement({
         oauthConfigured={googleOAuthConfigured}
         connections={calendarConnections}
       />
+
+      {/* AI Privacy, Retention & Cost Telemetry */}
+      <PrivacyUsageCard initialData={privacyUsage} />
 
       {/* Appearance + Recent Audit Log */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

@@ -1,24 +1,22 @@
-"use client";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { listOrgActionItemsForActor } from "@/features/ai-mom/server/notes-service";
+import { FollowUpsBoard } from "@/features/ai-mom/components/follow-ups-board";
 
-import { PageTransition } from "@/components/motion/primitives";
-import { OverdueFollowUpsCard } from "@/features/dashboard/components/overdue-followups-card";
-import { PendingMoMsCard } from "@/features/dashboard/components/pending-moms-card";
+export const dynamic = "force-dynamic";
 
-export default function FollowUpsPage() {
+export default async function FollowUpsPage() {
+  const session = await auth();
+  if (!session?.user) {
+    redirect("/signin?callbackUrl=/follow-ups");
+  }
+
+  const items = await listOrgActionItemsForActor(session);
+
   return (
-    <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
-          Follow-ups &amp; Minutes
-        </h1>
-        <p className="mt-1 text-sm text-fg-secondary">
-          Review AI-generated meeting minutes and close overdue action items before they slip.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <OverdueFollowUpsCard />
-        <PendingMoMsCard />
-      </div>
-    </PageTransition>
+    <FollowUpsBoard
+      initialItems={items}
+      viewerTimezone={session.user.timezone ?? "Asia/Kolkata"}
+    />
   );
 }

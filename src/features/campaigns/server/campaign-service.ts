@@ -177,6 +177,8 @@ export async function getCampaignBuilderData(session: SessionLike | null, campai
       bookingSlug: campaign.bookingSlug,
       linkExpiresAt: campaign.linkExpiresAt ? campaign.linkExpiresAt.toISOString() : null,
       archivedAt: campaign.archivedAt ? campaign.archivedAt.toISOString() : null,
+      momTemplateType: campaign.momTemplateType,
+      momTemplateConfig: campaign.momTemplateConfig,
       rules: {
         durationMin: campaign.rules?.durationMin ?? 30,
         bufferBefore: campaign.rules?.bufferBefore ?? 10,
