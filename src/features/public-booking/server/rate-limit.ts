@@ -93,3 +93,9 @@ export const publicBookLimiter = createRateLimiter({
   maxRequests: 8,
   windowMs: 10 * 60 * 1000,
 });
+
+// 60 public slot lookups per 5 minutes per IP
+export const publicSlotsLimiter = createRateLimiter({
+  maxRequests: 60,
+  windowMs: 5 * 60 * 1000,
+});

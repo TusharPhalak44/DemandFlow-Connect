@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09 — Phase 6: Sales Portal, Live Analytics, Client Portal, Notifications & Production Launch
+
+### Added
+- **Database Schema & Seeding (`prisma/schema.prisma`, `20261209005000_phase6_sales_portal_client_portal_notifications`, `prisma/seed.ts`)**: Added `Deal` (`DealStage`: `LEAD | QUALIFIED | MEETING_BOOKED | PROPOSAL | CLOSED_WON | CLOSED_LOST`) and `Notification` (`NotificationType`: `NEW_BOOKING | NO_SHOW | OVERDUE_ACTION_ITEM | MOM_APPROVED | SYSTEM`); extended `Organization` (`slackWebhookUrl`, `digestEmailEnabled`), `Client` (`logoUrl`, `portalTitle`, `brandColorId`), `User` (`clientId` for strict `CLIENT_VIEWER` scoping), and `Contact` (`leadOwnerId`, `nextStepTitle`, `nextStepDueAt`).
+- **Sales Portal (`/sales`, `/sales/contacts/[id]`)**: Multi-stage pipeline board linked directly to bookings (`BookingDetailSheet`), lead owner assignment, next-step reminders with overdue indicators, Deal CRUD (`/api/sales/deals`), and unified Contact/Company chronological timeline merging Bookings, MoMs, Action Items, Emails, and Deal stage changes.
+- **Live Analytics & Safe CSV Export (`/reports`, `/api/reports/analytics`, `/api/reports/export`)**: Real Postgres analytics scoped by role & org across Client, Campaign, Rep, and Agent dimensions — booked, held, no-show, cancelled, show rate, conversion rate, avg & median lead time, and Mon–Sun Busiest Slots heatmap, with date/dimension filters and RFC 4180 CSV export neutralized against spreadsheet formula injection (`compute-analytics.test.ts`).
+- **White-Label Read-Only Client Portal (`/portal`, `/api/portal`, `/api/clients/[id]/branding`)**: Strict `CLIENT_VIEWER` isolation enforcing assigned `clientId`, exposing ONLY approved MoMs (`approvedAt != null`) with internal sales objections stripped, read-only campaigns/bookings/reports, white-label client logo & portal title editor on `/clients/[id]`, and dedicated `CLIENT_VIEWER` sidebar navigation (`isolation.test.ts`).
+- **Notifications & Daily Digest (`TopBar`, `/api/notifications`, `/api/settings/notifications`, `/api/cron/digest`)**: Live Postgres-backed Notification Bell with unread badge & mark-read actions, automatic alerts on no-shows, MoM approval, and overdue action items, plus optional Slack webhook & branded `DigestSummaryEmail` daily digest configurable in `/settings`.
+- **Production Launch (Vercel + Neon) & Security Audit**: Added `vercel.json` cron schedules (`reminders`, `calendar-sync`, `ai-jobs`, `digest`), strict Security Headers & CSP in `next.config.ts` (`frame-ancestors 'none'` internally, `frame-ancestors *` only on `/meet/*` embeds), Sentry envelope error capture (`src/lib/monitoring.ts`, `src/app/global-error.tsx`), `docs/PRODUCTION_LAUNCH.md` runbook, and programmatic RBAC route audit (`src/lib/rbac-audit.test.ts` — 98/98 tests passing across 26 suites).
+
 ## 2026-12-08 — Phase 5: AI Notes, Transcription & Minutes of Meeting (MoM)
 
 ### Added

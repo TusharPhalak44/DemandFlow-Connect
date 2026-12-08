@@ -11,6 +11,9 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 | `/signin` | Public | Google Workspace sign-in, Resend email magic link, and local RBAC role switcher |
 | `/` | Authenticated | Home Dashboard bento grid (Today's meetings, Bookings by campaign, KPIs, MoMs, Follow-ups) |
 | `/agent` | `AGENT`, `REP`, `MANAGER`, `ADMIN` | Agent Dashboard (my campaigns with booking links, today's bookings, stats, recent activity; agents scoped strictly to assigned campaigns) |
+| `/sales` | `AGENT`, `REP`, `MANAGER`, `ADMIN` | Sales Portal pipeline board linked to bookings + `/sales/contacts/[id]` unified Contact/Company timeline with lead owner & next-step reminders |
+| `/portal` | `CLIENT_VIEWER` (+ `ADMIN`/`MANAGER` preview) | White-label read-only Client Portal scoped strictly to assigned client's campaigns, bookings, approved MoMs only, and CSV reports |
+| `/reports` | Authenticated (role-scoped) | Live Analytics dashboard (booked, held, no-show, show rate, conversion, lead time, busiest slots heatmap) + safe CSV export |
 | `/calendar` | Authenticated | Master Campaign Calendar (Day/Week/Month views, campaign colours, filters, Booking Detail Side Sheet; managers scoped to managed clients) |
 | `/booking/manage/[token]` | Public (signed expiring token) | Self-service booking reschedule & cancel page linked from confirmation/reminder emails |
 | `/room/[bookingId]` | Host (Auth) or Guest (`?guestToken=...`) | LiveKit video meeting room with pre-join preview, waiting room/lobby, live captions, host-only Live AI Assist, persistent chat, host moderation, and Egress recording |
@@ -80,7 +83,9 @@ npm run build
 
 ---
 
-## Deploying to Vercel
+## Deploying to Vercel + Neon (Production)
+
+See the complete production launch runbook in [docs/PRODUCTION_LAUNCH.md](file:///d:/DemandFlow%20Meet/docs/PRODUCTION_LAUNCH.md) covering separate Neon production PostgreSQL + PITR backups, Vercel environment variable checklist (`DEV_LOGIN=false`), production Google/LiveKit redirect URIs & webhooks, Vercel Cron (`vercel.json`), Sentry monitoring, and Security Headers / CSP.
 
 1. Push this repository to GitHub and import the project in **Vercel**.
 2. Provision a managed PostgreSQL database (e.g. **Neon** or **Supabase**) and add `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `DEV_LOGIN=false` in **Project Settings → Environment Variables**.

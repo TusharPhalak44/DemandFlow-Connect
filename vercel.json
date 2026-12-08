@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/calendar-sync",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/ai-jobs",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "30 8 * * *"
+    }
+  ]
+}
