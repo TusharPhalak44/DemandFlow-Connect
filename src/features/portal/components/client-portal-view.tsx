@@ -51,7 +51,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-fg-primary">
+              <h1 className="min-w-0 break-words text-xl font-semibold tracking-[-0.02em] text-fg-primary">
                 {data.client.portalTitle}
               </h1>
               <Badge variant="neutral" className="text-[10px]">
@@ -132,17 +132,19 @@ export function ClientPortalView({ data }: { data: PortalData }) {
         />
       </div>
 
-      <AnimatedTabs
-        layoutGroupId="client-portal-tabs"
-        value={tab}
-        onChange={(v) => setTab(v as typeof tab)}
-        items={[
-          { value: "moms", label: "Approved MoMs", count: data.approvedMoms.length },
-          { value: "bookings", label: "Bookings", count: data.bookings.length },
-          { value: "campaigns", label: "Campaigns", count: data.campaigns.length },
-          { value: "reports", label: "Reports" },
-        ]}
-      />
+      <div className="max-w-full overflow-x-auto pb-1">
+        <AnimatedTabs
+          layoutGroupId="client-portal-tabs"
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
+          items={[
+            { value: "moms", label: "Approved MoMs", count: data.approvedMoms.length },
+            { value: "bookings", label: "Bookings", count: data.bookings.length },
+            { value: "campaigns", label: "Campaigns", count: data.campaigns.length },
+            { value: "reports", label: "Reports" },
+          ]}
+        />
+      </div>
 
       {/* TAB: APPROVED MoMs */}
       {tab === "moms" && (
@@ -169,8 +171,9 @@ export function ClientPortalView({ data }: { data: PortalData }) {
                         {formatInTimeZone(
                           new Date(mom.meetingDateIso),
                           data.viewerTimezone,
-                          "EEE, MMM d, yyyy · h:mm a zzz",
-                        )}
+                          "EEE, MMM d, yyyy · h:mm a",
+                        )}{" "}
+                        ({data.viewerTimezone})
                       </p>
                     </div>
                     <Badge variant="success">
@@ -283,8 +286,9 @@ export function ClientPortalView({ data }: { data: PortalData }) {
                       {formatInTimeZone(
                         new Date(b.startAt),
                         data.viewerTimezone,
-                        "EEE, MMM d · h:mm a zzz",
-                      )}
+                        "EEE, MMM d · h:mm a",
+                      )}{" "}
+                      ({data.viewerTimezone})
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
