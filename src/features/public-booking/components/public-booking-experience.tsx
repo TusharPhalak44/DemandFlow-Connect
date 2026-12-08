@@ -3,15 +3,19 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { formatInTimeZone } from "date-fns-tz";
 import {
+  AlertCircle,
   ArrowLeft,
   Calendar,
-  Check,
-  ChevronLeft,
-  ChevronRight,
+  CalendarPlus,
   Clock,
+  Download,
+  ExternalLink,
   Globe,
+  MapPin,
   Moon,
+  Phone,
   Shield,
   Sun,
   Video,
@@ -24,36 +28,22 @@ import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/ui/combobox";
 import { CheckmarkDraw, EASE_OUT, PageTransition } from "@/components/motion/primitives";
 import { useTheme } from "@/components/providers/theme-provider";
-import { COMMON_TIMEZONES, TEAM_MEMBERS } from "@/lib/demo-data";
+import { COMMON_TIMEZONES } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
+import type { CampaignColorId } from "@/lib/tokens";
+import type { ComputedSlot } from "@/features/scheduling/lib/compute-slots";
+import type { PublicMeetingBookingData } from "../server/public-booking-service";
 
-const DECEMBER_DAYS = [
-  { day: 1, avail: false }, { day: 2, avail: false }, { day: 3, avail: false },
-  { day: 4, avail: false }, { day: 5, avail: false }, { day: 6, avail: false },
-  { day: 7, avail: false }, { day: 8, avail: true },  { day: 9, avail: true },
-  { day: 10, avail: true }, { day: 11, avail: true }, { day: 12, avail: false },
-  { day: 13, avail: false }, { day: 14, avail: true }, { day: 15, avail: true },
-  { day: 16, avail: true }, { day: 17, avail: true }, { day: 18, avail: true },
-  { day: 19, avail: false }, { day: 20, avail: false }, { day: 21, avail: true },
-  { day: 22, avail: true }, { day: 23, avail: true }, { day: 24, avail: false },
-  { day: 25, avail: false }, { day: 26, avail: false }, { day: 27, avail: false },
-  { day: 28, avail: true }, { day: 29, avail: true }, { day: 30, avail: true },
-  { day: 31, avail: false },
-];
+const HOLD_SEC = 300;
 
-const PUBLIC_SLOTS_24H = [
-  "09:30",
-  "10:15",
-  "11:00",
-  "13:30",
-  "14:15",
-  "15:00",
-  "16:30",
-  "17:15",
-];
+const LOCATION_META = {
+  GOOGLE_MEET: { label: "Google Meet", icon: Video },
+  PHONE: { label: "Phone call", icon: Phone },
+  IN_PERSON: { label: "In-person", icon: MapPin },
+} as const;
 
-function formatSlotTime(time24: string, format12h: boolean): string {
-  if (!format12h) return time24;
+function formatTime12Or24(time24: string, use12h: boolean): string {
+  if (!use12h) return time24;
   const [hStr, mStr] = time24.split(":");
   const h = Number(hStr ?? 0);
   const suffix = h >= 12 ? "PM" : "AM";
@@ -61,241 +51,439 @@ function formatSlotTime(time24: string, format12h: boolean): string {
   return `${h12}:${mStr} ${suffix}`;
 }
 
+interface ConfirmedPublicBooking {
+  bookingId: string;
+  startAt: string;
+  endAt: string;
+  hostName: string;
+  meetingTypeName: string;
+  locationSummary: string;
+  roomUrl: string;
+  manageUrl: string;
+  googleCalendarUrl: string;
+  outlookCalendarUrl: string;
+  icsContent: string;
+  icsFilename: string;
+  postMessage: unknown;
+}
+
 export function PublicBookingExperience({
-  username,
-  meetingType,
+  initialData,
+  embed = false,
+  forcedTheme,
 }: {
-  username: string;
-  meetingType: string;
+  initialData: PublicMeetingBookingData;
+  embed?: boolean;
+  forcedTheme?: "dark" | "light";
 }) {
-  const { theme, toggleTheme } = useTheme();
-  const host = TEAM_MEMBERS[0]!; // Arjun Mehta
-
-  const [timezone, setTimezone] = React.useState("Asia/Kolkata");
+  const { theme, setTheme, toggleTheme } = useTheme();
+  const [data, setData] = React.useState<PublicMeetingBookingData>(initialData);
+  const [timezone, setTimezone] = React.useState<string>(initialData.viewerTimezone);
   const [format12h, setFormat12h] = React.useState(true);
-  const [selectedDay, setSelectedDay] = React.useState(10);
-  const [selectedSlot, setSelectedSlot] = React.useState<string | null>("10:15");
+  const [selectedDayIso, setSelectedDayIso] = React.useState<string>(
+    initialData.days[0]?.dateIso ?? "",
+  );
+  const [selectedSlot, setSelectedSlot] = React.useState<ComputedSlot | null>(null);
   const [step, setStep] = React.useState<"pick" | "details" | "confirmed">("pick");
+  const [loadingSlots, setLoadingSlots] = React.useState(false);
 
-  // Guest form state
+  // Visitor hold session ID (persisted for this tab)
+  const holdSessionIdRef = React.useRef<string>("");
+  const [holdSeconds, setHoldSeconds] = React.useState<number>(0);
+  const [holding, setHolding] = React.useState(false);
+
+  // Form state
   const [guestName, setGuestName] = React.useState("");
   const [guestEmail, setGuestEmail] = React.useState("");
   const [guestCompany, setGuestCompany] = React.useState("");
-  const [guestNote, setGuestNote] = React.useState("");
+  const [guestNotes, setGuestNotes] = React.useState("");
+  const [intakeAnswers, setIntakeAnswers] = React.useState<Record<string, string>>({});
+  const [honeypot, setHoneypot] = React.useState("");
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [confirmation, setConfirmation] = React.useState<ConfirmedPublicBooking | null>(null);
 
-  // Auto-detect guest browser timezone on mount
+  // Apply embed forced theme if provided
   React.useEffect(() => {
+    if (forcedTheme === "dark" || forcedTheme === "light") {
+      setTheme(forcedTheme);
+    }
+  }, [forcedTheme, setTheme]);
+
+  // Initialize hold session id + auto-detect visitor timezone
+  const fetchSlotsForTimezone = React.useCallback(
+    async (tz: string) => {
+      setLoadingSlots(true);
+      try {
+        const qs = new URLSearchParams({ tz });
+        if (holdSessionIdRef.current) {
+          qs.set("holdSessionId", holdSessionIdRef.current);
+        }
+        const res = await fetch(
+          `/api/public/meet/${encodeURIComponent(data.host.username)}/${encodeURIComponent(data.meetingType.slug)}/slots?${qs.toString()}`,
+        );
+        if (!res.ok) return;
+        const fresh = (await res.json()) as PublicMeetingBookingData;
+        setData(fresh);
+        setSelectedDayIso((prev) =>
+          fresh.days.some((d) => d.dateIso === prev) ? prev : (fresh.days[0]?.dateIso ?? ""),
+        );
+      } finally {
+        setLoadingSlots(false);
+      }
+    },
+    [data.host.username, data.meetingType.slug],
+  );
+
+  React.useEffect(() => {
+    holdSessionIdRef.current =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `pub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
     try {
       const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (detected) {
+      if (detected && detected !== timezone) {
         setTimezone(detected);
+        fetchSlotsForTimezone(detected);
       }
     } catch {
-      // keep default
+      // keep initial timezone
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const tzOptions = React.useMemo(() => {
-    const exists = COMMON_TIMEZONES.some((tz) => tz.value === timezone);
-    if (exists) return COMMON_TIMEZONES;
-    return [{ value: timezone, label: `${timezone} (Auto-detected)` }, ...COMMON_TIMEZONES];
-  }, [timezone]);
+  // Live 5-minute hold countdown timer
+  React.useEffect(() => {
+    if (holdSeconds <= 0) return;
+    const id = window.setInterval(() => {
+      setHoldSeconds((s) => (s > 1 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [holdSeconds]);
 
-  const handleConfirm = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStep("confirmed");
+  // Optional Cloudflare Turnstile script injection only when site key is configured
+  React.useEffect(() => {
+    if (!data.turnstileSiteKey || step !== "details") return;
+    const win = window as unknown as {
+      __dfcTurnstileCallback?: (token: string) => void;
+    };
+    win.__dfcTurnstileCallback = (token: string) => setTurnstileToken(token);
+    if (!document.getElementById("cf-turnstile-script")) {
+      const s = document.createElement("script");
+      s.id = "cf-turnstile-script";
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  }, [data.turnstileSiteKey, step]);
+
+  const handleTimezoneChange = async (nextTz: string) => {
+    setTimezone(nextTz);
+    setSelectedSlot(null);
+    await fetchSlotsForTimezone(nextTz);
   };
 
+  const handleSelectAndHoldSlot = async (slot: ComputedSlot) => {
+    setHolding(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/public/meet/${encodeURIComponent(data.host.username)}/${encodeURIComponent(data.meetingType.slug)}/holds`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            startUtc: slot.startUtc,
+            endUtc: slot.endUtc,
+            holdSessionId: holdSessionIdRef.current,
+          }),
+        },
+      );
+      const payload = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(payload.error ?? "Slot is no longer available. Please choose another time.");
+        await fetchSlotsForTimezone(timezone);
+        return;
+      }
+      setSelectedSlot(slot);
+      setHoldSeconds(HOLD_SEC);
+      setStep("details");
+    } finally {
+      setHolding(false);
+    }
+  };
+
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSlot) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    try {
+      const res = await fetch(
+        `/api/public/meet/${encodeURIComponent(data.host.username)}/${encodeURIComponent(data.meetingType.slug)}/bookings`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            startUtc: selectedSlot.startUtc,
+            endUtc: selectedSlot.endUtc,
+            holdSessionId: holdSessionIdRef.current,
+            guestName,
+            guestEmail,
+            company: guestCompany,
+            notes: guestNotes,
+            intakeAnswers,
+            viewerTimezone: timezone,
+            website: honeypot,
+            turnstileToken: turnstileToken || undefined,
+          }),
+        },
+      );
+
+      const payload = (await res.json()) as {
+        error?: string;
+        booking?: ConfirmedPublicBooking;
+      };
+
+      if (!res.ok || !payload.booking) {
+        setErrorMsg(payload.error ?? "Booking could not be completed. Please try another slot.");
+        if (res.status === 409) {
+          setStep("pick");
+          setSelectedSlot(null);
+          await fetchSlotsForTimezone(timezone);
+        }
+        return;
+      }
+
+      setConfirmation(payload.booking);
+      setHoldSeconds(0);
+      setStep("confirmed");
+
+      // Notify parent window when embedded via iframe or popup widget
+      if (typeof window !== "undefined" && window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage(payload.booking.postMessage, "*");
+        } catch {
+          // ignore cross-origin postMessage errors
+        }
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDownloadIcs = () => {
+    if (!confirmation) return;
+    const blob = new Blob([confirmation.icsContent], {
+      type: "text/calendar;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = confirmation.icsFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const tzOptions = React.useMemo(() => {
+    const base: Array<{ value: string; label: string; hint?: string }> = COMMON_TIMEZONES.map((tz) => ({
+      value: tz.value,
+      label: tz.label,
+    }));
+    if (!base.some((o) => o.value === timezone)) {
+      base.unshift({ value: timezone, label: timezone, hint: "Local" });
+    }
+    return base;
+  }, [timezone]);
+
+  const activeDay =
+    data.days.find((d) => d.dateIso === selectedDayIso) ?? data.days[0];
+  const loc = LOCATION_META[data.meetingType.locationType];
+  const LocIcon = loc.icon;
+  const holdMin = Math.floor(holdSeconds / 60);
+  const holdSecRem = String(holdSeconds % 60).padStart(2, "0");
+
   return (
-    <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
-      {/* Minimal Guest Top Bar */}
-      <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-fg-secondary transition-colors hover:text-fg-primary"
-        >
-          <BrandWordmark iconSize={24} />
-          <span className="hidden text-fg-tertiary sm:inline">· TaRaj Global</span>
-        </Link>
+    <div
+      className={cn(
+        "flex flex-col bg-canvas text-fg-primary",
+        embed ? "min-h-screen" : "hero-glow min-h-screen",
+      )}
+    >
+      {/* Top chrome hidden in embed mode */}
+      {!embed && (
+        <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link href={`/meet/${data.host.username}`} className="flex items-center gap-2">
+            <BrandWordmark iconSize={24} />
+          </Link>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+              <Link href={`/meet/${data.host.username}`}>All meeting types</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Toggle theme"
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
+              )}
+            </Button>
+          </div>
+        </header>
+      )}
 
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-            <Link href="/">Workspace</Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Toggle theme"
-            onClick={toggleTheme}
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" strokeWidth={1.5} />
-            ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.5} />
-            )}
-          </Button>
-        </div>
-      </header>
-
-      {/* Main Split Booking Card */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 items-start justify-center px-4 py-4 sm:items-center sm:px-6 sm:py-8">
+      <main
+        className={cn(
+          "mx-auto flex w-full max-w-5xl flex-1 items-start",
+          embed ? "p-3 sm:p-4" : "px-4 py-6 sm:px-6 sm:py-10",
+        )}
+      >
         <PageTransition className="w-full">
-          <div className="surface-card overflow-hidden rounded-card border border-border-default">
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* LEFT: Host Card & Brand Identity */}
-              <div className="flex flex-col justify-between border-b border-border-subtle bg-muted/35 p-6 lg:col-span-4 lg:border-r lg:border-b-0">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <Avatar name={host.name} colorId={host.avatarColor} size="lg" online />
-                    <div>
-                      <div className="text-sm font-semibold text-fg-primary">{host.name}</div>
-                      <div className="text-xs text-fg-secondary">{host.title}</div>
+          <div className="surface-glass overflow-hidden rounded-card border border-border-default">
+            <div className="grid md:grid-cols-[310px_1fr]">
+              {/* Left Column — Host & Meeting Type Info */}
+              <div className="border-b border-border-subtle bg-surface/75 p-5 sm:p-6 md:border-r md:border-b-0">
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    name={data.host.name}
+                    colorId={((data.host.avatarColor % 12) || 1) as CampaignColorId}
+                    size="md"
+                    online
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-fg-primary">
+                      {data.host.name}
                     </div>
-                  </div>
-
-                  <div className="mt-5">
-                    <Badge
-                      variant="accent"
-                      title={`/${username}/${meetingType}`}
-                      className="text-[11px]"
-                    >
-                      Discovery · 30m
-                    </Badge>
-                    <h1 className="mt-2.5 text-xl font-semibold tracking-[-0.025em] text-fg-primary">
-                      Product Discovery &amp; Architecture Call
-                    </h1>
-                    <p className="mt-2 text-xs leading-relaxed text-fg-secondary">
-                      A focused 30-minute walkthrough covering your team&apos;s scheduling workflow,
-                      Google Calendar integration, and live AI meeting minutes.
-                    </p>
-                  </div>
-
-                  <div className="mt-5 space-y-2.5 border-t border-border-subtle pt-4 text-xs text-fg-secondary">
-                    <div className="flex items-center gap-2.5">
-                      <Clock className="h-4 w-4 shrink-0 text-fg-tertiary" strokeWidth={1.5} />
-                      <span className="font-mono tabular-nums">30 minutes</span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Video className="h-4 w-4 shrink-0 text-live" strokeWidth={1.5} />
-                      <span>DemandFlow Connect Room · Lobby enabled</span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Globe className="h-4 w-4 shrink-0 text-fg-tertiary" strokeWidth={1.5} />
-                      <span className="truncate font-mono text-[11px]">{timezone}</span>
+                    <div className="truncate text-xs text-fg-tertiary">
+                      {data.host.title ?? data.host.orgName}
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center gap-2 rounded-control border border-border-subtle bg-surface/80 px-3 py-2 text-[11px] text-fg-tertiary">
-                  <Shield className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.5} />
-                  <span>
-                    Instant confirmation with <code className="font-mono">.ics</code> invite &amp; self-serve reschedule
+                <div className="mt-5">
+                  <span
+                    data-campaign={data.meetingType.colorId}
+                    className="camp-pill inline-flex rounded-pill px-2.5 py-0.5 text-[11px] font-medium"
+                  >
+                    {data.host.orgName}
                   </span>
+                  <h1 className="mt-2.5 text-xl font-semibold tracking-[-0.025em] text-fg-primary">
+                    {data.meetingType.name}
+                  </h1>
+                  {data.meetingType.description && (
+                    <p className="mt-2 text-xs leading-relaxed text-fg-secondary">
+                      {data.meetingType.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-5 space-y-2.5 border-t border-border-subtle pt-4 text-xs text-fg-secondary">
+                  <div className="flex items-center gap-2.5">
+                    <Clock className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+                    <span>{data.meetingType.durationMin} minutes</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <LocIcon className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+                    <span>{data.meetingType.locationDetails || loc.label}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Globe className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+                    <span className="truncate">{timezone}</span>
+                  </div>
+                </div>
+
+                {step === "details" && selectedSlot && (
+                  <div className="mt-5 rounded-control border border-accent/40 bg-accent-soft/50 p-3 text-xs">
+                    <div className="font-medium text-fg-primary">Selected slot</div>
+                    <div className="mt-1 font-mono text-fg-secondary tabular-nums">
+                      {formatInTimeZone(
+                        new Date(selectedSlot.startUtc),
+                        timezone,
+                        "EEE, MMM d · h:mm a",
+                      )}{" "}
+                      –{" "}
+                      {formatInTimeZone(
+                        new Date(selectedSlot.endUtc),
+                        timezone,
+                        "h:mm a zzz",
+                      )}
+                    </div>
+                    {holdSeconds > 0 && (
+                      <div className="mt-1.5 text-[11px] font-medium text-accent tabular-nums">
+                        Slot held for {holdMin}:{holdSecRem}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-6 flex items-center gap-1.5 text-[11px] text-fg-tertiary">
+                  <Shield className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
+                  <span>Instant confirmation · Free reschedule/cancel</span>
                 </div>
               </div>
 
-              {/* RIGHT: Calendar + Time Slots OR Guest Form OR Confirmed */}
-              <div className="p-6 lg:col-span-8">
+              {/* Right Column — Live Picker / Intake Form / Branded Confirmation */}
+              <div className="p-5 sm:p-6">
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex items-start gap-2 rounded-control border border-danger-border bg-danger-soft px-3 py-2.5 text-xs text-danger"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
                 <AnimatePresence mode="wait">
+                  {/* STEP 1: LIVE SLOT PICKER */}
                   {step === "pick" && (
                     <motion.div
                       key="pick"
-                      initial={{ opacity: 0, y: 4 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
+                      exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18, ease: EASE_OUT }}
-                      className="grid grid-cols-1 gap-6 md:grid-cols-12"
+                      className="space-y-5"
                     >
-                      {/* Month Calendar */}
-                      <div className="md:col-span-7">
-                        <div className="mb-4 flex items-center justify-between">
-                          <h2 className="text-sm font-semibold tracking-tight text-fg-primary">
-                            December 2026
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h2 className="text-base font-semibold text-fg-primary">
+                            Select a date &amp; time
                           </h2>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label="Previous month"
-                              className="flex h-7 w-7 items-center justify-center rounded-control border border-border-subtle text-fg-tertiary hover:bg-subtle hover:text-fg-primary cursor-pointer"
-                            >
-                              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Next month"
-                              className="flex h-7 w-7 items-center justify-center rounded-control border border-border-subtle text-fg-tertiary hover:bg-subtle hover:text-fg-primary cursor-pointer"
-                            >
-                              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                            </button>
+                          <p className="text-xs text-fg-tertiary">
+                            Live availability synced in UTC and shown in your timezone.
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <div className="w-52">
+                            <Combobox
+                              value={timezone}
+                              onChange={handleTimezoneChange}
+                              options={tzOptions}
+                              placeholder="Select timezone"
+                            />
                           </div>
-                        </div>
 
-                        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-fg-tertiary">
-                          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((wd) => (
-                            <span key={wd} className="pb-2">
-                              {wd}
-                            </span>
-                          ))}
-                          {/* Dec 1, 2026 starts on Tuesday -> 2 blank offset cells */}
-                          <span />
-                          <span />
-                          {DECEMBER_DAYS.map((item) => {
-                            const selected = selectedDay === item.day;
-                            return (
-                              <button
-                                key={item.day}
-                                type="button"
-                                disabled={!item.avail}
-                                onClick={() => setSelectedDay(item.day)}
-                                className={cn(
-                                  "relative flex h-10 flex-col items-center justify-center rounded-control font-mono text-xs tabular-nums transition-all duration-150",
-                                  selected
-                                    ? "bg-accent font-semibold text-accent-foreground shadow-[0_0_16px_-4px_var(--accent-glow)] cursor-pointer"
-                                    : item.avail
-                                      ? "bg-subtle/60 font-medium text-fg-primary hover:border hover:border-accent/50 hover:bg-accent-soft cursor-pointer"
-                                      : "cursor-not-allowed text-fg-disabled",
-                                )}
-                              >
-                                <span>{item.day}</span>
-                                {item.avail && !selected && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="mt-0.5 h-1 w-1 rounded-full bg-accent/70"
-                                  />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Auto-detected Timezone Selector */}
-                        <div className="mt-5">
-                          <label className="mb-1.5 block text-[11px] font-medium text-fg-tertiary">
-                            Time zone (auto-detected)
-                          </label>
-                          <Combobox
-                            value={timezone}
-                            onChange={setTimezone}
-                            options={tzOptions}
-                            searchPlaceholder="Search time zone…"
-                            leadingIcon={<Globe className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Time Slots Column */}
-                      <div className="flex flex-col border-t border-border-subtle pt-5 md:col-span-5 md:border-t-0 md:border-l md:pt-0 md:pl-5">
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-fg-primary">
-                            Thu, Dec {selectedDay}
-                          </span>
-                          <div className="inline-flex rounded-control border border-border-subtle bg-muted p-0.5 text-[10px]">
+                          <div className="flex rounded-control border border-border-subtle bg-surface p-0.5 text-[11px]">
                             <button
                               type="button"
                               onClick={() => setFormat12h(true)}
                               className={cn(
-                                "rounded-[5px] px-2 py-0.5 font-mono transition-colors cursor-pointer",
-                                format12h ? "bg-surface text-fg-primary" : "text-fg-tertiary",
+                                "rounded-[5px] px-2 py-1 font-medium cursor-pointer",
+                                format12h
+                                  ? "bg-accent text-accent-fg"
+                                  : "text-fg-tertiary hover:text-fg-primary",
                               )}
                             >
                               12h
@@ -304,216 +492,387 @@ export function PublicBookingExperience({
                               type="button"
                               onClick={() => setFormat12h(false)}
                               className={cn(
-                                "rounded-[5px] px-2 py-0.5 font-mono transition-colors cursor-pointer",
-                                !format12h ? "bg-surface text-fg-primary" : "text-fg-tertiary",
+                                "rounded-[5px] px-2 py-1 font-medium cursor-pointer",
+                                !format12h
+                                  ? "bg-accent text-accent-fg"
+                                  : "text-fg-tertiary hover:text-fg-primary",
                               )}
                             >
                               24h
                             </button>
                           </div>
                         </div>
+                      </div>
 
-                        <div className="no-scrollbar slot-fade-mask flex-1 space-y-2 overflow-y-auto pb-8 md:max-h-[300px]">
-                          {PUBLIC_SLOTS_24H.map((slot) => {
-                            const active = selectedSlot === slot;
-                            return (
-                              <div key={slot} className="flex items-center gap-2">
+                      {loadingSlots ? (
+                        <div className="space-y-3">
+                          <div className="h-16 animate-pulse rounded-control bg-subtle/60" />
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {Array.from({ length: 6 }).map((_, idx) => (
+                              <div
+                                key={idx}
+                                className="h-10 animate-pulse rounded-control bg-subtle/60"
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ) : data.days.length === 0 ? (
+                        <div className="rounded-control border border-dashed border-border-default p-8 text-center text-xs text-fg-tertiary">
+                          No open slots are available in the upcoming {data.meetingType.maxDaysAhead}-day window.
+                        </div>
+                      ) : (
+                        <>
+                          {/* Date Selector Strip */}
+                          <div className="flex gap-2 overflow-x-auto pb-1">
+                            {data.days.map((d) => {
+                              const isSelected = d.dateIso === activeDay?.dateIso;
+                              return (
                                 <button
+                                  key={d.dateIso}
                                   type="button"
-                                  onClick={() => setSelectedSlot(slot)}
+                                  onClick={() => setSelectedDayIso(d.dateIso)}
                                   className={cn(
-                                    "flex h-10 flex-1 items-center justify-center rounded-control border font-mono text-xs font-medium tabular-nums transition-all duration-150 active:scale-[0.98] cursor-pointer",
-                                    active
-                                      ? "border-accent bg-accent-soft text-accent"
-                                      : "border-border-default bg-surface text-fg-primary hover:border-accent/60 hover:bg-subtle/60",
+                                    "flex min-w-[74px] shrink-0 flex-col items-center rounded-control border px-3 py-2.5 transition-colors cursor-pointer",
+                                    isSelected
+                                      ? "border-accent bg-accent-soft text-fg-primary"
+                                      : "border-border-subtle bg-surface/70 text-fg-secondary hover:border-border-strong",
                                   )}
                                 >
-                                  {formatSlotTime(slot, format12h)}
+                                  <span className="text-[11px] font-medium uppercase">
+                                    {d.weekday}
+                                  </span>
+                                  <span className="mt-0.5 text-base font-semibold tabular-nums">
+                                    {d.dayNum}
+                                  </span>
+                                  <span className="text-[10px] text-fg-tertiary">
+                                    {d.monthShort} · {d.openSlotsCount}
+                                  </span>
                                 </button>
-                                {active && (
-                                  <Button
-                                    size="sm"
-                                    className="h-10 px-3.5 text-xs"
-                                    onClick={() => setStep("details")}
-                                  >
-                                    Next
-                                  </Button>
-                                )}
+                              );
+                            })}
+                          </div>
+
+                          {/* Open Time Slots Grid */}
+                          {activeDay && (
+                            <div className="space-y-2.5">
+                              <div className="flex items-center justify-between text-xs text-fg-secondary">
+                                <span className="font-medium text-fg-primary">
+                                  {activeDay.weekday}, {activeDay.monthShort} {activeDay.dayNum}
+                                </span>
+                                <span className="tabular-nums text-fg-tertiary">
+                                  {activeDay.openSlotsCount} open slots
+                                </span>
                               </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+
+                              <div className="grid max-h-[340px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+                                {activeDay.slots.map((slot) => (
+                                  <button
+                                    key={slot.id}
+                                    type="button"
+                                    disabled={holding}
+                                    onClick={() => handleSelectAndHoldSlot(slot)}
+                                    className="rounded-control border border-border-default bg-surface px-3 py-2.5 text-center text-xs font-medium text-fg-primary tabular-nums transition-all hover:border-accent hover:bg-accent-soft/60 disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {formatTime12Or24(slot.viewerStartLabel, format12h)}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
                     </motion.div>
                   )}
 
-                  {step === "details" && (
-                    <motion.form
+                  {/* STEP 2: DETAILS & CUSTOM INTAKE FORM */}
+                  {step === "details" && selectedSlot && (
+                    <motion.div
                       key="details"
-                      onSubmit={handleConfirm}
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -10 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT }}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: EASE_OUT }}
                       className="space-y-4"
                     >
-                      <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                        <div>
-                          <h2 className="text-sm font-semibold text-fg-primary">
-                            Enter your details
-                          </h2>
-                          <p className="mt-0.5 font-mono text-xs text-accent tabular-nums">
-                            Thu, Dec {selectedDay}, 2026 ·{" "}
-                            {formatSlotTime(selectedSlot ?? "10:15", format12h)} ({timezone})
-                          </p>
-                        </div>
+                      <div className="flex items-center justify-between gap-2">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => setStep("pick")}
-                          className="gap-1 text-xs"
+                          className="gap-1.5 px-2 text-xs"
+                          onClick={() => {
+                            setStep("pick");
+                            setErrorMsg(null);
+                          }}
                         >
                           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
                           Change time
                         </Button>
+                        <Badge variant="accent" className="text-[10px]">
+                          5m slot hold active
+                        </Badge>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        <div>
-                          <label
-                            htmlFor="guest-name"
-                            className="mb-1.5 block text-xs font-medium text-fg-secondary"
-                          >
-                            Your name *
-                          </label>
-                          <Input
-                            id="guest-name"
-                            required
-                            placeholder="Jordan Taylor"
-                            value={guestName}
-                            onChange={(e) => setGuestName(e.target.value)}
+                      <h2 className="text-base font-semibold text-fg-primary">
+                        Enter your details
+                      </h2>
+
+                      <form onSubmit={handleSubmitBooking} className="space-y-3.5">
+                        {/* Off-screen honeypot field (invisible to humans, catches bots) */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none fixed -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                        >
+                          <label htmlFor="dfc-website">Website</label>
+                          <input
+                            id="dfc-website"
+                            name="website"
+                            type="text"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            value={honeypot}
+                            onChange={(e) => setHoneypot(e.target.value)}
                           />
                         </div>
-                        <div>
-                          <label
-                            htmlFor="guest-email"
-                            className="mb-1.5 block text-xs font-medium text-fg-secondary"
-                          >
-                            Work email *
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-fg-secondary">
+                              Full name *
+                            </label>
+                            <Input
+                              required
+                              value={guestName}
+                              onChange={(e) => setGuestName(e.target.value)}
+                              placeholder="Alex Rivera"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-fg-secondary">
+                              Work email *
+                            </label>
+                            <Input
+                              type="email"
+                              required
+                              value={guestEmail}
+                              onChange={(e) => setGuestEmail(e.target.value)}
+                              placeholder="alex@company.com"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium text-fg-secondary">
+                            Company
                           </label>
                           <Input
-                            id="guest-email"
-                            type="email"
-                            required
-                            placeholder="jordan@company.com"
-                            value={guestEmail}
-                            onChange={(e) => setGuestEmail(e.target.value)}
+                            value={guestCompany}
+                            onChange={(e) => setGuestCompany(e.target.value)}
+                            placeholder="Acme Corp"
                           />
                         </div>
-                      </div>
 
-                      <div>
-                        <label
-                          htmlFor="guest-company"
-                          className="mb-1.5 block text-xs font-medium text-fg-secondary"
-                        >
-                          Company
-                        </label>
-                        <Input
-                          id="guest-company"
-                          placeholder="Acme Corp"
-                          value={guestCompany}
-                          onChange={(e) => setGuestCompany(e.target.value)}
-                        />
-                      </div>
+                        {/* Dynamic Custom Intake Questions */}
+                        {data.meetingType.intakeQuestions.map((q) => (
+                          <div key={q.id} className="space-y-1">
+                            <label className="text-xs font-medium text-fg-secondary">
+                              {q.label} {q.required ? "*" : ""}
+                            </label>
+                            {q.type === "SELECT" && q.options && q.options.length > 0 ? (
+                              <select
+                                required={q.required}
+                                value={intakeAnswers[q.label] ?? ""}
+                                onChange={(e) =>
+                                  setIntakeAnswers((prev) => ({
+                                    ...prev,
+                                    [q.label]: e.target.value,
+                                  }))
+                                }
+                                className="h-9 w-full rounded-control border border-border-default bg-surface px-3 text-sm text-fg-primary focus:border-accent focus:outline-none"
+                              >
+                                <option value="">Select an option…</option>
+                                {q.options.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : q.type === "TEXTAREA" ? (
+                              <textarea
+                                rows={2}
+                                required={q.required}
+                                value={intakeAnswers[q.label] ?? ""}
+                                onChange={(e) =>
+                                  setIntakeAnswers((prev) => ({
+                                    ...prev,
+                                    [q.label]: e.target.value,
+                                  }))
+                                }
+                                className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                              />
+                            ) : (
+                              <Input
+                                type={
+                                  q.type === "EMAIL"
+                                    ? "email"
+                                    : q.type === "PHONE"
+                                      ? "tel"
+                                      : "text"
+                                }
+                                required={q.required}
+                                value={intakeAnswers[q.label] ?? ""}
+                                onChange={(e) =>
+                                  setIntakeAnswers((prev) => ({
+                                    ...prev,
+                                    [q.label]: e.target.value,
+                                  }))
+                                }
+                              />
+                            )}
+                          </div>
+                        ))}
 
-                      <div>
-                        <label
-                          htmlFor="guest-note"
-                          className="mb-1.5 block text-xs font-medium text-fg-secondary"
-                        >
-                          Anything you&apos;d like Arjun to prepare?
-                        </label>
-                        <textarea
-                          id="guest-note"
-                          rows={3}
-                          placeholder="Team size, calendar stack, or goals…"
-                          value={guestNote}
-                          onChange={(e) => setGuestNote(e.target.value)}
-                          className="w-full resize-none rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
-                        />
-                      </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium text-fg-secondary">
+                            Additional notes
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={guestNotes}
+                            onChange={(e) => setGuestNotes(e.target.value)}
+                            placeholder="Share anything that will help prepare for our meeting..."
+                            className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                          />
+                        </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-2">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => setStep("pick")}
-                        >
-                          Back
-                        </Button>
-                        <Button type="submit">Confirm meeting</Button>
-                      </div>
-                    </motion.form>
+                        {/* Cloudflare Turnstile (live widget when configured, dev bypass badge otherwise) */}
+                        {data.turnstileSiteKey ? (
+                          <div
+                            className="cf-turnstile"
+                            data-sitekey={data.turnstileSiteKey}
+                            data-callback="__dfcTurnstileCallback"
+                            data-theme={theme}
+                          />
+                        ) : (
+                          <div className="flex items-center gap-2 rounded-control border border-border-subtle bg-subtle/40 px-3 py-2 text-[11px] text-fg-tertiary">
+                            <Shield className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
+                            <span>Protected by DemandFlow Connect spam &amp; rate-limit guard</span>
+                          </div>
+                        )}
+
+                        <div className="flex justify-end pt-1">
+                          <Button type="submit" loading={submitting} className="w-full sm:w-auto">
+                            Confirm booking
+                          </Button>
+                        </div>
+                      </form>
+                    </motion.div>
                   )}
 
-                  {step === "confirmed" && (
+                  {/* STEP 3: BRANDED CONFIRMATION + ADD TO CALENDAR */}
+                  {step === "confirmed" && confirmation && (
                     <motion.div
                       key="confirmed"
                       initial={{ opacity: 0, scale: 0.98 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.24, ease: EASE_OUT }}
-                      className="flex flex-col items-center py-6 text-center"
+                      className="space-y-5 py-2 text-center"
                     >
-                      <CheckmarkDraw size={56} />
-                      <h2 className="mt-3 text-lg font-semibold tracking-[-0.02em] text-fg-primary">
-                        You&apos;re booked with {host.name}
-                      </h2>
-                      <p className="mt-1 max-w-md text-xs text-fg-secondary">
-                        A calendar invitation and private DemandFlow Connect Room link have been
-                        emailed to{" "}
-                        <span className="font-medium text-fg-primary">
-                          {guestEmail || "your inbox"}
-                        </span>
-                        .
-                      </p>
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success">
+                        <CheckmarkDraw className="h-6 w-6" />
+                      </div>
 
-                      <div className="mt-5 w-full max-w-md space-y-2 rounded-control border border-border-subtle bg-muted/50 p-4 text-left text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-fg-tertiary">When</span>
-                          <span className="font-mono font-medium text-fg-primary tabular-nums">
-                            Thu, Dec {selectedDay} ·{" "}
-                            {formatSlotTime(selectedSlot ?? "10:15", format12h)}
+                      <div>
+                        <Badge variant="success">Booking Confirmed</Badge>
+                        <h2 className="mt-2.5 text-xl font-semibold tracking-[-0.025em] text-fg-primary">
+                          You&apos;re scheduled with {confirmation.hostName}
+                        </h2>
+                        <p className="mt-1 text-xs text-fg-secondary">
+                          A confirmation email with a calendar invite (.ics) has been sent to{" "}
+                          <span className="font-medium text-fg-primary">{guestEmail}</span>.
+                        </p>
+                      </div>
+
+                      <div className="mx-auto max-w-md rounded-control border border-border-subtle bg-surface/85 p-4 text-left text-xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-fg-tertiary">Meeting</span>
+                          <span className="font-medium text-fg-primary">
+                            {confirmation.meetingTypeName}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-fg-tertiary">Time zone</span>
-                          <span className="font-mono text-fg-secondary">{timezone}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-fg-tertiary">When</span>
+                          <span className="font-medium text-fg-primary tabular-nums">
+                            {formatInTimeZone(
+                              new Date(confirmation.startAt),
+                              timezone,
+                              "EEE, MMM d · h:mm a",
+                            )}{" "}
+                            –{" "}
+                            {formatInTimeZone(
+                              new Date(confirmation.endAt),
+                              timezone,
+                              "h:mm a zzz",
+                            )}
+                          </span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-fg-tertiary">Guest</span>
-                          <span className="text-fg-primary">
-                            {guestName || "Guest"}
-                            {guestCompany ? ` · ${guestCompany}` : ""}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-fg-tertiary">Location</span>
+                          <span className="truncate font-medium text-fg-primary">
+                            {confirmation.locationSummary}
                           </span>
                         </div>
                       </div>
 
-                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                        <Button variant="secondary" size="sm" className="gap-1.5">
-                          <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          Add to Google Calendar
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5"
-                          onClick={() => setStep("pick")}
+                      {/* Add to Calendar Buttons */}
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                          Add to calendar
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                            <a
+                              href={confirmation.googleCalendarUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                              Google Calendar
+                            </a>
+                          </Button>
+                          <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                            <a
+                              href={confirmation.outlookCalendarUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <Calendar className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                              Outlook
+                            </a>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="gap-1.5"
+                            onClick={handleDownloadIcs}
+                          >
+                            <Download className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                            Download .ics
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-border-subtle pt-4 text-xs">
+                        <a
+                          href={confirmation.manageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                         >
-                          <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          Book another time
-                        </Button>
+                          Need to reschedule or cancel? Open manage link
+                          <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+                        </a>
                       </div>
                     </motion.div>
                   )}
@@ -524,11 +883,11 @@ export function PublicBookingExperience({
         </PageTransition>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 pb-6 text-center text-[11px] text-fg-tertiary sm:px-6">
-        <span className="font-medium text-fg-secondary">DemandFlow Connect</span>
-        <span aria-hidden="true">·</span>
-        <span>One Platform. Every Meeting. Every Opportunity.</span>
-      </footer>
+      {!embed && (
+        <footer className="py-6 text-center text-[11px] text-fg-tertiary">
+          DemandFlow Connect · One Platform. Every Meeting. Every Opportunity.
+        </footer>
+      )}
     </div>
   );
 }

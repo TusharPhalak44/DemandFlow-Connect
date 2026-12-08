@@ -30,11 +30,12 @@ export const authConfig: NextAuthConfig = {
         pathname.startsWith("/api/auth") ||
         pathname.startsWith("/meet/") ||
         pathname.startsWith("/booking/manage/") ||
-        pathname.startsWith("/api/public/bookings/manage/") ||
+        pathname.startsWith("/api/public/") ||
         pathname.startsWith("/api/cron/") ||
         pathname.startsWith("/api/webhooks/") ||
         pathname.startsWith("/design-system") ||
         pathname.startsWith("/_next") ||
+        pathname === "/embed.js" ||
         pathname === "/icon.svg" ||
         pathname === "/favicon.ico";
 
