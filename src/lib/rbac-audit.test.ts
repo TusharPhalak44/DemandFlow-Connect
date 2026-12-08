@@ -85,13 +85,12 @@ describe("Phase 6 Final Security Audit — Every API Route, Crons & Prod Guards"
     ).toBe(false);
   });
 
-  it("defines all 4 production Vercel Cron schedules in vercel.json", () => {
+  it("defines Hobby-compatible production Vercel Cron schedules in vercel.json", () => {
     const raw = fs.readFileSync(path.join(process.cwd(), "vercel.json"), "utf8");
     const parsed = JSON.parse(raw) as { crons: Array<{ path: string; schedule: string }> };
     const paths = parsed.crons.map((c) => c.path);
-    expect(paths).toContain("/api/cron/reminders");
-    expect(paths).toContain("/api/cron/calendar-sync");
-    expect(paths).toContain("/api/cron/ai-jobs");
+    expect(paths).toContain("/api/cron/maintenance");
     expect(paths).toContain("/api/cron/digest");
+    expect(parsed.crons.length).toBeLessThanOrEqual(2);
   });
 });
