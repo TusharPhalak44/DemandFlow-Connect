@@ -6,6 +6,11 @@ import {
   buildBookingManageUrl,
   createBookingManageToken,
 } from "@/features/bookings/lib/manage-token";
+import {
+  buildGuestRoomJoinUrl,
+  buildHostRoomUrl,
+  createGuestRoomToken,
+} from "@/features/rooms/lib/room-token";
 import { formatRecipientMeetingTime } from "@/features/reminders/lib/reminder-timing";
 import { buildBookingIcs } from "../lib/ics";
 import { BookingConfirmationEmail } from "../templates/booking-confirmation";
@@ -48,9 +53,25 @@ function getAppBaseUrl(): string {
   );
 }
 
-export function buildBookingRoomUrl(campaignCode: string, bookingId: string): string {
-  const slug = campaignCode.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
-  return `${getAppBaseUrl()}/m/dfc-${slug}-${bookingId.slice(0, 6)}`;
+export function buildBookingRoomUrl(_campaignCode: string, bookingId: string): string {
+  return buildHostRoomUrl(bookingId, getAppBaseUrl());
+}
+
+export function buildRecipientRoomUrl(
+  ctx: BookingEmailContext,
+  recipientRole: "prospect" | "rep",
+): string {
+  if (recipientRole === "rep") {
+    return buildHostRoomUrl(ctx.bookingId, getAppBaseUrl());
+  }
+  const guestToken = createGuestRoomToken({
+    bookingId: ctx.bookingId,
+    orgId: ctx.orgId,
+    guestName: ctx.prospectName,
+    guestEmail: ctx.prospectEmail,
+    bookingEndAt: ctx.endAt,
+  });
+  return buildGuestRoomJoinUrl(ctx.bookingId, guestToken, getAppBaseUrl());
 }
 
 async function deliverEmail(params: {
@@ -169,6 +190,7 @@ export async function sendBookingConfirmationEmails(ctx: BookingEmailContext) {
     recipients.map((r) => {
       const formatted = formatRecipientMeetingTime(ctx.startAt, ctx.endAt, r.timezone);
       const { rescheduleUrl, cancelUrl } = buildActionLinks(ctx, r.role, r.email);
+      const recipientRoomUrl = buildRecipientRoomUrl(ctx, r.role);
 
       return deliverEmail({
         to: r.email,
@@ -182,7 +204,7 @@ export async function sendBookingConfirmationEmails(ctx: BookingEmailContext) {
           dateLabel: formatted.dateLabel,
           timeRangeLabel: formatted.timeRangeLabel,
           timezoneLabel: `${formatted.tzShort} · ${r.timezone}`,
-          roomUrl,
+          roomUrl: recipientRoomUrl,
           rescheduleUrl,
           cancelUrl,
         }),
@@ -194,6 +216,7 @@ export async function sendBookingConfirmationEmails(ctx: BookingEmailContext) {
           },
         ],
         meta: {
+          Room: recipientRoomUrl,
           Reschedule: rescheduleUrl,
           Cancel: cancelUrl,
         },
@@ -348,7 +371,6 @@ export async function sendSingleBookingReminderEmail(params: {
   recipientTimezone: string;
 }): Promise<SendEmailResult> {
   const { ctx } = params;
-  const roomUrl = buildBookingRoomUrl(ctx.campaignCode, ctx.bookingId);
   const campaignLabel = `${ctx.campaignCode} · ${ctx.campaignName}`;
   const leadLabel = params.reminderType === "REMINDER_24H" ? "24 hours" : "1 hour";
   const recipientName =
@@ -364,6 +386,11 @@ export async function sendSingleBookingReminderEmail(params: {
     params.recipientEmail,
   );
 
+  const recipientRoomUrl = buildRecipientRoomUrl(
+    ctx,
+    params.recipientRole === "PROSPECT" ? "prospect" : "rep",
+  );
+
   return deliverEmail({
     to: params.recipientEmail,
     subject: `Reminder (${leadLabel}): ${campaignLabel} · ${formatted.timeRangeLabel} ${formatted.tzShort}`,
@@ -377,13 +404,14 @@ export async function sendSingleBookingReminderEmail(params: {
       dateLabel: formatted.dateLabel,
       timeRangeLabel: formatted.timeRangeLabel,
       timezoneLabel: `${formatted.tzShort} · ${params.recipientTimezone}`,
-      roomUrl,
+      roomUrl: recipientRoomUrl,
       rescheduleUrl,
       cancelUrl,
     }),
     meta: {
       Lead: leadLabel,
       Timezone: params.recipientTimezone,
+      Room: recipientRoomUrl,
       Reschedule: rescheduleUrl,
       Cancel: cancelUrl,
     },

@@ -29,6 +29,8 @@ export const authConfig: NextAuthConfig = {
         pathname.startsWith("/signin") ||
         pathname.startsWith("/api/auth") ||
         pathname.startsWith("/meet/") ||
+        pathname.startsWith("/room/") ||
+        pathname.startsWith("/api/rooms/") ||
         pathname.startsWith("/booking/manage/") ||
         pathname.startsWith("/api/public/") ||
         pathname.startsWith("/api/cron/") ||
