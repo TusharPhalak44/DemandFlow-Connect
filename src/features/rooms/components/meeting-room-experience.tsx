@@ -1382,12 +1382,12 @@ export function MeetingRoomExperience({
                 )}
 
                 {/* Device pickers */}
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                   <select
                     aria-label="Microphone device"
                     value={selectedMic}
                     onChange={(e) => setSelectedMic(e.target.value)}
-                    className="h-8 rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
+                    className="h-8 w-full min-w-0 max-w-full truncate rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
                   >
                     <option value="">Default microphone</option>
                     {audioInputs.map((d, i) => (
@@ -1400,7 +1400,7 @@ export function MeetingRoomExperience({
                     aria-label="Camera device"
                     value={selectedCam}
                     onChange={(e) => setSelectedCam(e.target.value)}
-                    className="h-8 rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
+                    className="h-8 w-full min-w-0 max-w-full truncate rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
                   >
                     <option value="">Default camera</option>
                     {videoInputs.map((d, i) => (
@@ -1413,7 +1413,7 @@ export function MeetingRoomExperience({
                     aria-label="Speaker device"
                     value={selectedSpeaker}
                     onChange={(e) => setSelectedSpeaker(e.target.value)}
-                    className="h-8 rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
+                    className="h-8 w-full min-w-0 max-w-full truncate rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
                   >
                     <option value="">Default speaker</option>
                     {audioOutputs.map((d, i) => (

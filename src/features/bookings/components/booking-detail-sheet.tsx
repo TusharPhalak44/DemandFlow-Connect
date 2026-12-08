@@ -57,6 +57,7 @@ const ACTION_LABELS: Record<string, string> = {
   "booking.marked_completed": "Marked completed",
   "booking.marked_no_show": "Marked no-show",
   "room.host_joined": "Host joined room",
+  "room.lobby_requested": "Guest requested entry",
   "room.guest_joined": "Guest joined room",
   "room.guest_admitted": "Guest admitted from lobby",
   "room.guest_denied": "Guest denied in lobby",
