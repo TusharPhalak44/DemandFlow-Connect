@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-08 — Phase 5: AI Notes, Transcription & Minutes of Meeting (MoM)
+
+### Added
+- **Database Schema (`prisma/schema.prisma`, `20261208221000_phase5_ai_notes_transcription_mom`)**: Extended `Organization` (`dataRetentionDays`, `piiRedactionEnabled`), `Campaign` (`momTemplateType`, `momTemplateConfig`), and `Booking` (`aiConsentGranted`, `aiConsentGrantedAt`, `aiConsentGrantedByUserId`); added `AiProcessingJob` (`@@unique([recordingId, jobType])`), `MeetingTranscript`, `MeetingMom`, `BookingActionItem`, and `AiUsageLog`.
+- **Deepgram Diarized Transcription & Idempotent Job Queue (`src/features/ai-mom/server/`)**: Deepgram Nova-2 integration (`language=multi` for English + Hindi/Hinglish, diarized speaker mapping, optional PII redaction) with automatic deterministic dev mock when `DEEPGRAM_API_KEY` is missing; queued, idempotent, retryable exponential-backoff worker (`/api/cron/ai-jobs`) scanning consent-granted `READY_FOR_TRANSCRIPTION` recordings.
+- **Swappable Gemini AI MoM Provider & Campaign Templates (`src/features/ai-mom/`)**: `AiMomProvider` interface with `GeminiMomProvider` (`gemini-2.5-flash` JSON mode validated via strict Zod `MomOutputSchema`) and `MockMomProvider` dev fallback; Campaign Builder **AI MoM** tab (`PATCH /api/campaigns/[slug]/mom-template`) allowing Admins and assigned Managers to customize presets (`DISCOVERY`, `DEMO`, `EXECUTIVE`, `CUSTOM`), focus areas, and prompt instructions.
+- **Booking Detail Sheet `Notes & AI MoM` Tab & Exports**: Consent toggle, Generate/Regenerate AI Notes, recording player / timeline synced with searchable diarized transcript (clicking `MM:SS` seeks playback), editable MoM & Sales Signals (budget, timeline, decision-maker, sentiment), checkable Action Items synced to live `/follow-ups`, host-approved branded MoM email (`BookingMomEmail` via Resend / Dev Console), Copy Markdown, and downloadable PDF (`pdf-lib`) & DOCX (`docx`) exports (`/api/bookings/[id]/notes/export?format=pdf|docx`).
+- **Live Captions & Host-Only Live AI Assist (`/room/[bookingId]`)**: Consent-gated live captions (`CC`) broadcast over LiveKit DataChannel plus a private **Host-only** Live AI Sales Copilot side panel (rolling notes + suggested next questions; completely hidden from Guests in UI and strictly rejected with `403` on `/api/rooms/[bookingId]/ai-assist`).
+- **Privacy, Retention, PII Redaction & Usage Cost Telemetry (`/settings`)**: Hard `assertAiConsentGranted` boundary guaranteeing zero recordings/transcripts ever leave DemandFlow Connect without explicit consent; Admin controls on `/settings` for per-org retention days, deterministic PII redaction (`pii-redactor.ts`), and metered AI spend (`AiUsageLog`).
+- **Automated Tests**: Added `ai-job-queue.test.ts`, `mom-schema-and-pii.test.ts`, and `consent-gating.test.ts` (89/89 tests passing across 23 suites).
+
 ## 2026-12-08 — Phase 4: Video Meeting Rooms (LiveKit)
 
 ### Added

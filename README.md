@@ -13,9 +13,10 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 | `/agent` | `AGENT`, `REP`, `MANAGER`, `ADMIN` | Agent Dashboard (my campaigns with booking links, today's bookings, stats, recent activity; agents scoped strictly to assigned campaigns) |
 | `/calendar` | Authenticated | Master Campaign Calendar (Day/Week/Month views, campaign colours, filters, Booking Detail Side Sheet; managers scoped to managed clients) |
 | `/booking/manage/[token]` | Public (signed expiring token) | Self-service booking reschedule & cancel page linked from confirmation/reminder emails |
-| `/room/[bookingId]` | Host (Auth) or Guest (`?guestToken=...`) | LiveKit video meeting room with pre-join preview, waiting room/lobby, grid/speaker views, screen share, persistent chat, host moderation, and Egress recording |
+| `/room/[bookingId]` | Host (Auth) or Guest (`?guestToken=...`) | LiveKit video meeting room with pre-join preview, waiting room/lobby, live captions, host-only Live AI Assist, persistent chat, host moderation, and Egress recording |
 | `/meetings` | Authenticated | Live Meetings hub showing In Progress rooms, Scheduled rooms, and Completed recordings |
-| `/settings` | `ADMIN` only (403 for other roles) | Team management (invite users, assign roles, remove members) + AuditLog |
+| `/follow-ups` | Authenticated | Live AI-extracted action items tracker linked directly to each booking's Notes & AI MoM sheet |
+| `/settings` | `ADMIN` only (403 for other roles) | Team management, Google Calendar integrations, AI privacy/retention/PII redaction & AI cost telemetry + AuditLog |
 | `/settings/meeting-types` | `REP`, `MANAGER`, `ADMIN` | Meeting Types CRUD per rep, public profile & `noindex` SEO toggle, and embeddable widget snippet generator |
 | `/design-system` | Public | Complete Calm Command Centre token & component showcase (Dark/Light) |
 | `/book/1010-02-x7k2p` | Authenticated | Agent Slot Picker (density strip, rep-hover slot grid, 5m ring hold, intake form) |
@@ -58,6 +59,7 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 
 - **Google sign-in ("Server configuration" error)**: **Resolved & verified** (`8d2043f`). Root cause was `[auth][error] AdapterError: Unknown argument 'image'` from `@auth/prisma-adapter` against `User.avatarUrl`. Fixed via `createDemandFlowAdapter` (`src/features/auth/server/adapter.ts`), added an invite-only `/signin?error=NotInvited` banner for unknown accounts, seeded `falaktushar8@gmail.com` as `ADMIN` in TaRaj Global (and `REP` on campaign `1010-02`), and verified Google Sign-In live in Chrome.
 - **LiveKit Cloud two-participant video rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`, ~205ms connect) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, raise hand, reactions, chat, screen-share trigger, `REC` + consent banner, and auto-disconnect on End). LiveKit Cloud Egress S3 upload activates automatically once `S3_BUCKET`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are set in `.env.local` (currently uses local dev storage under `./storage/recordings/`).
+- **Phase 5 AI Transcription & MoM**: Runs live with `DEEPGRAM_API_KEY` + `GEMINI_API_KEY` in `.env.local`, and automatically falls back to deterministic Dev Mock mode (diarized English + Hinglish transcript, structured MoM, Live AI Assist, PDF/DOCX export) when keys are unset. Zero audio/transcript data is ever sent to AI without explicit per-booking consent.
 - **Live Google Calendar E2E test**: Ready to run once `falaktushar8@gmail.com` is saved under **Google Auth Platform → Audience → Test users** on Google Cloud project `qtranscript` (while the OAuth consent screen is in Testing mode; currently Google returns `403 access_denied` until saved):
   1. Sign in via Google on `/signin` as `falaktushar8@gmail.com` (or use `DEV_LOGIN` for local dev).
   2. Open `/settings` and click **Connect Google Calendar**, approving the narrow `calendar.freebusy` + `calendar.events` scopes.

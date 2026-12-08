@@ -9,13 +9,17 @@ import {
 
 export async function PATCH(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ slug: string }> },
 ) {
   try {
     const session = await auth();
-    const { id } = await context.params;
+    const { slug: campaignId } = await context.params;
     const body = await request.json();
-    const updated = await updateCampaignMomTemplateForActor(session, id, body);
+    const updated = await updateCampaignMomTemplateForActor(
+      session,
+      campaignId,
+      body,
+    );
     return NextResponse.json(updated);
   } catch (err) {
     if (err instanceof AuthError || err instanceof NotesServiceError) {
