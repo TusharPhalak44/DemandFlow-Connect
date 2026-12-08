@@ -136,14 +136,34 @@ enum MeetingLocationType {
   IN_PERSON
 }
 
+enum MomTemplateType {
+  DISCOVERY
+  DEMO
+  EXECUTIVE
+  CUSTOM
+}
+
+enum AiJobType {
+  TRANSCRIBE_AND_SUMMARIZE
+}
+
+enum AiJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model Organization {
-  id              String   @id @default(uuid()) @db.Uuid
-  name            String
-  slug            String   @unique
-  defaultTimezone String   @default("Asia/Kolkata")
-  branding        Json?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  slug                String   @unique
+  defaultTimezone     String   @default("Asia/Kolkata")
+  dataRetentionDays   Int      @default(90)
+  piiRedactionEnabled Boolean  @default(false)
+  branding            Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   users               User[]
   auditLogs           AuditLog[]
@@ -163,6 +183,11 @@ model Organization {
   roomLobbyEntries    RoomLobbyEntry[]
   roomMessages        RoomMessage[]
   meetingRecordings   MeetingRecording[]
+  aiProcessingJobs    AiProcessingJob[]
+  meetingTranscripts  MeetingTranscript[]
+  meetingMoms         MeetingMom[]
+  bookingActionItems  BookingActionItem[]
+  aiUsageLogs         AiUsageLog[]
 }
 
 model User {
@@ -314,10 +339,12 @@ model Campaign {
   status        CampaignStatus @default(DRAFT)
   startDate     DateTime
   endDate       DateTime?
-  bookingSlug   String         @unique
-  linkExpiresAt DateTime?
-  colorId       Int            @default(1)
-  archivedAt    DateTime?
+  bookingSlug       String          @unique
+  linkExpiresAt     DateTime?
+  colorId           Int             @default(1)
+  momTemplateType   MomTemplateType @default(DISCOVERY)
+  momTemplateConfig Json?
+  archivedAt        DateTime?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -540,22 +567,30 @@ model Booking {
   cancelledAt        DateTime?
   outcomeNotes       String?       @db.Text
   rescheduleCount    Int           @default(0)
-  icsSequence        Int           @default(0)
-  googleEventId      String?
-  manageToken        String        @unique
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  icsSequence              Int           @default(0)
+  googleEventId            String?
+  manageToken              String        @unique
+  aiConsentGranted         Boolean       @default(false)
+  aiConsentGrantedAt       DateTime?
+  aiConsentGrantedByUserId String?       @db.Uuid
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
 
-  organization Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  campaign     Campaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  meetingType  MeetingType?       @relation(fields: [meetingTypeId], references: [id], onDelete: SetNull)
-  host         User               @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
-  bookedBy     User?              @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
-  contact      Contact            @relation(fields: [contactId], references: [id], onDelete: Restrict)
-  reminders    BookingReminder[]
-  lobbyEntries RoomLobbyEntry[]
-  roomMessages RoomMessage[]
-  recordings   MeetingRecording[]
+  organization     Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  campaign         Campaign?           @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  meetingType      MeetingType?        @relation(fields: [meetingTypeId], references: [id], onDelete: SetNull)
+  host             User                @relation("BookingHost", fields: [hostUserId], references: [id], onDelete: Restrict)
+  bookedBy         User?               @relation("BookingAgent", fields: [bookedByUserId], references: [id], onDelete: SetNull)
+  contact          Contact             @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  reminders        BookingReminder[]
+  lobbyEntries     RoomLobbyEntry[]
+  roomMessages     RoomMessage[]
+  recordings       MeetingRecording[]
+  aiProcessingJobs AiProcessingJob[]
+  transcript       MeetingTranscript?
+  mom              MeetingMom?
+  actionItems      BookingActionItem[]
+  aiUsageLogs      AiUsageLog[]
 
   @@index([orgId])
   @@index([orgId, hostUserId, startAt, endAt])
@@ -650,9 +685,122 @@ model MeetingRecording {
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
 
+  organization     Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking          Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  aiProcessingJobs AiProcessingJob[]
+  transcripts      MeetingTranscript[]
+
+  @@index([orgId])
+  @@index([bookingId, createdAt])
+}
+
+model AiProcessingJob {
+  id          String      @id @default(uuid()) @db.Uuid
+  orgId       String      @db.Uuid
+  bookingId   String      @db.Uuid
+  recordingId String      @db.Uuid
+  jobType     AiJobType   @default(TRANSCRIBE_AND_SUMMARIZE)
+  status      AiJobStatus @default(PENDING)
+  attempts    Int         @default(0)
+  maxAttempts Int         @default(3)
+  nextRunAt   DateTime    @default(now())
+  lockedAt    DateTime?
+  completedAt DateTime?
+  lastError   String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  organization Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  recording    MeetingRecording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+
+  @@unique([recordingId, jobType])
+  @@index([orgId])
+  @@index([status, nextRunAt])
+}
+
+model MeetingTranscript {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @db.Uuid
+  bookingId   String   @unique @db.Uuid
+  recordingId String?  @db.Uuid
+  language    String   @default("en-IN")
+  provider    String   @default("deepgram")
+  piiRedacted Boolean  @default(false)
+  speakerMap  Json     @default("{}")
+  segments    Json     @default("[]")
+  fullText    String   @db.Text
+  durationSec Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  recording    MeetingRecording? @relation(fields: [recordingId], references: [id], onDelete: SetNull)
+
+  @@index([orgId])
+}
+
+model MeetingMom {
+  id               String    @id @default(uuid()) @db.Uuid
+  orgId            String    @db.Uuid
+  bookingId        String    @unique @db.Uuid
+  provider         String    @default("gemini")
+  model            String    @default("gemini-2.5-flash")
+  templateUsed     String    @default("DISCOVERY")
+  summary          String    @db.Text
+  keyPoints        Json      @default("[]")
+  decisions        Json      @default("[]")
+  objections       Json      @default("[]")
+  nextSteps        Json      @default("[]")
+  salesSignals     Json      @default("{}")
+  approvedAt       DateTime?
+  approvedByUserId String?   @db.Uuid
+  emailedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([orgId])
-  @@index([bookingId, createdAt])
+}
+
+model BookingActionItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @db.Uuid
+  bookingId   String    @db.Uuid
+  title       String
+  ownerName   String
+  dueDate     DateTime?
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([bookingId, completed])
+}
+
+model AiUsageLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  orgId            String   @db.Uuid
+  bookingId        String   @db.Uuid
+  provider         String
+  operation        String
+  audioSeconds     Int      @default(0)
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, bookingId])
 }
