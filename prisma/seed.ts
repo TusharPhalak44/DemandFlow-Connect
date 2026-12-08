@@ -216,6 +216,7 @@ async function main() {
         leadOwnerId: c.leadOwnerId,
         managerId: c.managerId,
         notes: c.notes,
+        archivedAt: null,
       },
       create: {
         orgId: org.id,
@@ -292,6 +293,7 @@ async function main() {
         type: camp.type,
         status: camp.status,
         colorId: camp.colorId,
+        archivedAt: null,
       },
       create: {
         orgId: org.id,
