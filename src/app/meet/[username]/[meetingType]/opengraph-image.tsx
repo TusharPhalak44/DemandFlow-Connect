@@ -44,6 +44,7 @@ export default async function MeetingTypeOpenGraphImage({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            width: "100%",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
@@ -71,6 +72,7 @@ export default async function MeetingTypeOpenGraphImage({
 
           <div
             style={{
+              display: "flex",
               backgroundColor: EMAIL_TOKENS.accentSoft,
               color: EMAIL_TOKENS.accent,
               fontSize: "18px",
@@ -79,7 +81,7 @@ export default async function MeetingTypeOpenGraphImage({
               borderRadius: "999px",
             }}
           >
-            {orgName} · {duration}
+            {`${orgName} · ${duration}`}
           </div>
         </div>
 
@@ -93,14 +95,16 @@ export default async function MeetingTypeOpenGraphImage({
             border: `2px solid ${EMAIL_TOKENS.borderSubtle}`,
             borderRadius: "24px",
             padding: "44px 48px",
+            width: "100%",
           }}
         >
-          <div style={{ fontSize: "22px", color: EMAIL_TOKENS.fgSecondary }}>
-            Book with {repName} · {repTitle}
+          <div style={{ display: "flex", fontSize: "22px", color: EMAIL_TOKENS.fgSecondary }}>
+            {`Book with ${repName} · ${repTitle}`}
           </div>
           <div
             style={{
-              fontSize: "54px",
+              display: "flex",
+              fontSize: "52px",
               fontWeight: 700,
               lineHeight: 1.12,
               letterSpacing: "-0.03em",
@@ -117,12 +121,13 @@ export default async function MeetingTypeOpenGraphImage({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            width: "100%",
             fontSize: "20px",
             color: EMAIL_TOKENS.fgTertiary,
           }}
         >
           <span>One Platform. Every Meeting. Every Opportunity.</span>
-          <span>/meet/{username}/{meetingType}</span>
+          <span>{`/meet/${username}/${meetingType}`}</span>
         </div>
       </div>
     ),

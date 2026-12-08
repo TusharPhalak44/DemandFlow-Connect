@@ -348,11 +348,11 @@ export function PublicBookingExperience({
           embed ? "p-3 sm:p-4" : "px-4 py-6 sm:px-6 sm:py-10",
         )}
       >
-        <PageTransition className="w-full">
+        <PageTransition className="w-full min-w-0">
           <div className="surface-glass overflow-hidden rounded-card border border-border-default">
-            <div className="grid md:grid-cols-[310px_1fr]">
+            <div className="grid grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)]">
               {/* Left Column — Host & Meeting Type Info */}
-              <div className="border-b border-border-subtle bg-surface/75 p-5 sm:p-6 md:border-r md:border-b-0">
+              <div className="min-w-0 border-b border-border-subtle bg-surface/75 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div className="flex items-center gap-3">
                   <Avatar
                     name={data.host.name}
@@ -433,7 +433,7 @@ export function PublicBookingExperience({
               </div>
 
               {/* Right Column — Live Picker / Intake Form / Branded Confirmation */}
-              <div className="p-5 sm:p-6">
+              <div className="min-w-0 p-5 sm:p-6">
                 {errorMsg && (
                   <div
                     role="alert"
@@ -465,8 +465,8 @@ export function PublicBookingExperience({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <div className="w-52">
+                        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                          <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">
                             <Combobox
                               value={timezone}
                               onChange={handleTimezoneChange}
