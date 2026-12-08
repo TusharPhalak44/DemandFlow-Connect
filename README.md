@@ -13,6 +13,8 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 | `/agent` | `AGENT`, `REP`, `MANAGER`, `ADMIN` | Agent Dashboard (my campaigns with booking links, today's bookings, stats, recent activity; agents scoped strictly to assigned campaigns) |
 | `/calendar` | Authenticated | Master Campaign Calendar (Day/Week/Month views, campaign colours, filters, Booking Detail Side Sheet; managers scoped to managed clients) |
 | `/booking/manage/[token]` | Public (signed expiring token) | Self-service booking reschedule & cancel page linked from confirmation/reminder emails |
+| `/room/[bookingId]` | Host (Auth) or Guest (`?guestToken=...`) | LiveKit video meeting room with pre-join preview, waiting room/lobby, grid/speaker views, screen share, persistent chat, host moderation, and Egress recording |
+| `/meetings` | Authenticated | Live Meetings hub showing In Progress rooms, Scheduled rooms, and Completed recordings |
 | `/settings` | `ADMIN` only (403 for other roles) | Team management (invite users, assign roles, remove members) + AuditLog |
 | `/settings/meeting-types` | `REP`, `MANAGER`, `ADMIN` | Meeting Types CRUD per rep, public profile & `noindex` SEO toggle, and embeddable widget snippet generator |
 | `/design-system` | Public | Complete Calm Command Centre token & component showcase (Dark/Light) |

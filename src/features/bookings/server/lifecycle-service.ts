@@ -34,6 +34,10 @@ import {
   createBookingManageToken,
   verifyBookingManageToken,
 } from "../lib/manage-token";
+import {
+  buildGuestRoomJoinUrl,
+  createGuestRoomToken,
+} from "@/features/rooms/lib/room-token";
 
 export class BookingConflictError extends Error {
   status = 409;
@@ -261,8 +265,19 @@ export interface BookingDetailDTO {
   rescheduleCount: number;
   googleEventId: string | null;
   roomUrl: string;
+  guestJoinUrl: string;
   manageUrl: string;
   canMutate: boolean;
+  roomMessagesCount: number;
+  recordings: Array<{
+    id: string;
+    status: string;
+    storageProvider: string;
+    durationSec: number | null;
+    startedAt: string;
+    transcriptStatus: string;
+    downloadUrl: string;
+  }>;
   campaign: {
     id: string;
     code: string;
@@ -321,12 +336,21 @@ export async function getBookingDetailForActor(
 
   assertActorCanAccessBooking(actor, booking, false);
 
-  const logs = await prisma.auditLog.findMany({
-    where: { orgId: actor.orgId, entity: "Booking", entityId: booking.id },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: { actor: { select: { name: true, email: true } } },
-  });
+  const [logs, recordings, roomMessagesCount] = await Promise.all([
+    prisma.auditLog.findMany({
+      where: { orgId: actor.orgId, entity: "Booking", entityId: booking.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: { actor: { select: { name: true, email: true } } },
+    }),
+    prisma.meetingRecording.findMany({
+      where: { orgId: actor.orgId, bookingId: booking.id },
+      orderBy: { startedAt: "desc" },
+    }),
+    prisma.roomMessage.count({
+      where: { orgId: actor.orgId, bookingId: booking.id },
+    }),
+  ]);
 
   const token = createBookingManageToken({
     bookingId: booking.id,
@@ -334,6 +358,14 @@ export async function getBookingDetailForActor(
     action: "manage",
     recipientRole: "prospect",
     recipientEmail: booking.contact.email,
+    bookingEndAt: booking.endAt,
+  });
+
+  const guestRoomToken = createGuestRoomToken({
+    bookingId: booking.id,
+    orgId: booking.orgId,
+    guestName: booking.contact.name,
+    guestEmail: booking.contact.email,
     bookingEndAt: booking.endAt,
   });
 
@@ -349,8 +381,19 @@ export async function getBookingDetailForActor(
     rescheduleCount: booking.rescheduleCount,
     googleEventId: booking.googleEventId,
     roomUrl: buildBookingRoomUrl(booking.campaign?.code ?? "meeting", booking.id),
+    guestJoinUrl: buildGuestRoomJoinUrl(booking.id, guestRoomToken),
     manageUrl: buildBookingManageUrl(token),
     canMutate: actor.role !== "CLIENT_VIEWER",
+    roomMessagesCount,
+    recordings: recordings.map((r) => ({
+      id: r.id,
+      status: r.status,
+      storageProvider: r.storageProvider,
+      durationSec: r.durationSec,
+      startedAt: r.startedAt.toISOString(),
+      transcriptStatus: r.transcriptStatus,
+      downloadUrl: `/api/recordings/${r.id}/download`,
+    })),
     campaign: booking.campaign
       ? {
           id: booking.campaign.id,

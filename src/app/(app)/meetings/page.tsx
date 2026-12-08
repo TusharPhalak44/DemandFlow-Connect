@@ -1,172 +1,224 @@
-"use client";
-
-import * as React from "react";
-import { Mic, MicOff, MonitorUp, PhoneOff, Radio, Sparkles, Video, VideoOff } from "lucide-react";
-import { PageTransition, LivePulseDot, StreamingText } from "@/components/motion/primitives";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { formatInTimeZone } from "date-fns-tz";
+import { Film, MessageSquare, Video } from "lucide-react";
+import { BookingStatus } from "@prisma/client";
+import { auth } from "@/auth";
+import { getPrisma } from "@/lib/db";
+import { requireRole } from "@/features/auth/server/permissions";
+import { PageTransition } from "@/components/motion/primitives";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, StatusPill } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { AnimatedTabs } from "@/components/ui/tabs";
-import { useToast } from "@/components/ui/toast";
+import type { CampaignColorId } from "@/lib/tokens";
 
-export default function MeetingsPage() {
-  const { toast } = useToast();
-  const [panelTab, setPanelTab] = React.useState("ai");
-  const [muted, setMuted] = React.useState(false);
-  const [camOff, setCamOff] = React.useState(false);
+export const dynamic = "force-dynamic";
+
+export default async function MeetingsPage() {
+  const session = await auth();
+  if (!session?.user) {
+    redirect("/signin?callbackUrl=/meetings");
+  }
+
+  const actor = requireRole(session, [
+    "ADMIN",
+    "CAMPAIGN_MANAGER",
+    "REP",
+    "AGENT",
+    "CLIENT_VIEWER",
+  ]);
+  const prisma = getPrisma();
+
+  const bookings = await prisma.booking.findMany({
+    where: {
+      orgId: actor.orgId,
+      ...(actor.role === "REP" ? { hostUserId: actor.id } : {}),
+      ...(actor.role === "CAMPAIGN_MANAGER"
+        ? { campaign: { client: { managerId: actor.id } } }
+        : {}),
+    },
+    orderBy: { startAt: "desc" },
+    take: 30,
+    include: {
+      campaign: {
+        select: { code: true, name: true, colorId: true, client: { select: { name: true } } },
+      },
+      meetingType: { select: { name: true, colorId: true } },
+      host: { select: { name: true, email: true, timezone: true, avatarColor: true } },
+      contact: { select: { name: true, email: true, company: true } },
+      recordings: { orderBy: { startedAt: "desc" }, take: 1 },
+      _count: { select: { roomMessages: true, recordings: true } },
+    },
+  });
+
+  const liveRooms = bookings.filter((b) => b.status === BookingStatus.IN_PROGRESS);
+  const upcomingRooms = bookings.filter(
+    (b) => b.status === BookingStatus.CONFIRMED || b.status === BookingStatus.RESCHEDULED,
+  );
+  const completedRooms = bookings.filter((b) => b.status === BookingStatus.COMPLETED);
+
+  const renderRow = (b: (typeof bookings)[number]) => {
+    const title = b.campaign
+      ? `${b.campaign.code} · ${b.campaign.name}`
+      : b.meetingType?.name ?? "Scheduled Meeting";
+    const colorId = ((b.campaign?.colorId ?? b.meetingType?.colorId ?? 1) % 12 || 1) as CampaignColorId;
+    const isLive = b.status === BookingStatus.IN_PROGRESS;
+    const isCompleted = b.status === BookingStatus.COMPLETED;
+
+    return (
+      <div
+        key={b.id}
+        data-campaign={colorId}
+        className="camp-border-l flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface/75 px-4 py-3"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar
+            name={b.contact.name}
+            colorId={colorId}
+            size="sm"
+            online={isLive}
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-semibold text-fg-primary">
+                {b.contact.name}
+              </span>
+              {b.contact.company && (
+                <span className="truncate text-xs text-fg-tertiary">
+                  · {b.contact.company}
+                </span>
+              )}
+              {isLive && <StatusPill status="live" label="Live now" />}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-fg-secondary">
+              <span className="truncate">{title}</span>
+              <span className="text-fg-tertiary">·</span>
+              <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
+                {formatInTimeZone(b.startAt, b.host.timezone, "EEE, MMM d · HH:mm")} –{" "}
+                {formatInTimeZone(b.endAt, b.host.timezone, "HH:mm zzz")}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {b._count.recordings > 0 && (
+            <Badge variant="accent" className="gap-1 text-[10px]">
+              <Film className="h-3 w-3" strokeWidth={1.5} />
+              {b._count.recordings} rec
+            </Badge>
+          )}
+          {b._count.roomMessages > 0 && (
+            <Badge variant="neutral" className="gap-1 text-[10px]">
+              <MessageSquare className="h-3 w-3" strokeWidth={1.5} />
+              {b._count.roomMessages}
+            </Badge>
+          )}
+
+          {!isCompleted ? (
+            <Button
+              asChild
+              size="sm"
+              variant={isLive ? "live" : "primary"}
+              className="gap-1.5"
+            >
+              <Link href={`/room/${b.id}`}>
+                <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {isLive ? "Rejoin room" : "Join room"}
+              </Link>
+            </Button>
+          ) : b.recordings[0]?.status === "READY" ? (
+            <Button asChild size="sm" variant="secondary" className="gap-1.5">
+              <a
+                href={`/api/recordings/${b.recordings[0].id}/download`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Film className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Recording
+              </a>
+            </Button>
+          ) : (
+            <Badge variant="success" className="text-[10px]">
+              Completed
+            </Badge>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <StatusPill status="live" label="Live room · df-1010-kinetix" />
-            <StatusPill status="recording" label="REC 13:24" />
+            <Badge variant="accent">LiveKit Video Rooms</Badge>
+            {liveRooms.length > 0 && (
+              <StatusPill status="live" label={`${liveRooms.length} live call`} />
+            )}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
-            Meeting Room &amp; AI Side Panel Preview
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+            Meetings &amp; Video Rooms
           </h1>
+          <p className="mt-0.5 text-sm text-fg-secondary">
+            Launch host rooms with waiting-room admission, screen share, persistent chat, and Egress recording.
+          </p>
         </div>
-        <Button
-          size="sm"
-          variant="live"
-          onClick={() =>
-            toast({
-              tone: "live",
-              title: "Lobby request · Maya Lin",
-              description: "VP Engineering · Kinetix Robotics is waiting in the lobby.",
-              actions: [
-                { label: "Admit", variant: "primary", onClick: () => toast({ tone: "success", title: "Maya Lin admitted" }) },
-                { label: "Deny", variant: "destructive", onClick: () => toast({ tone: "warning", title: "Guest denied" }) },
-              ],
-            })
-          }
-        >
-          Simulate Lobby Toast
+
+        <Button asChild size="sm" variant="secondary">
+          <Link href="/calendar">Open Master Calendar</Link>
         </Button>
       </div>
 
-      {/* Edge-to-edge video room + floating glass control dock + tabbed right panel */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="relative overflow-hidden p-4 lg:col-span-8">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {/* Active Speaker Tile with Cyan Glow */}
-            <div className="relative flex aspect-video flex-col items-center justify-center rounded-card border border-live-border bg-muted/60 shadow-[0_0_28px_-8px_var(--live-glow)]">
-              <Avatar name="Maya Lin" colorId={2} size="lg" />
-              <div className="mt-2.5 text-sm font-medium text-fg-primary">Maya Lin</div>
-              <div className="text-xs text-fg-tertiary">VP Engineering · Kinetix Robotics</div>
-              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-pill bg-canvas/80 px-2.5 py-1 text-[11px] font-medium text-live backdrop-blur-sm">
-                <LivePulseDot tone="live" />
-                Speaking
-              </span>
-            </div>
-
-            <div className="relative flex aspect-video flex-col items-center justify-center rounded-card border border-border-subtle bg-muted/40">
-              <Avatar name="Arjun Mehta" colorId={1} size="lg" />
-              <div className="mt-2.5 text-sm font-medium text-fg-primary">Arjun Mehta (Host)</div>
-              <div className="text-xs text-fg-tertiary">Principal Solutions Consultant</div>
-              <span className="absolute bottom-3 left-3 rounded-pill bg-canvas/80 px-2.5 py-1 text-[11px] text-fg-secondary backdrop-blur-sm">
-                Host · 1010-02
-              </span>
-            </div>
-          </div>
-
-          {/* Floating Glass Control Dock */}
-          <div className="mt-5 flex justify-center">
-            <div className="surface-glass inline-flex items-center gap-2 rounded-pill border border-border-default px-3 py-2">
-              <Button
-                size="icon-sm"
-                variant={muted ? "destructive" : "secondary"}
-                aria-label="Toggle microphone"
-                onClick={() => setMuted((m) => !m)}
-              >
-                {muted ? <MicOff className="h-4 w-4" strokeWidth={1.5} /> : <Mic className="h-4 w-4" strokeWidth={1.5} />}
-              </Button>
-              <Button
-                size="icon-sm"
-                variant={camOff ? "destructive" : "secondary"}
-                aria-label="Toggle camera"
-                onClick={() => setCamOff((c) => !c)}
-              >
-                {camOff ? <VideoOff className="h-4 w-4" strokeWidth={1.5} /> : <Video className="h-4 w-4" strokeWidth={1.5} />}
-              </Button>
-              <Button size="icon-sm" variant="secondary" aria-label="Share screen">
-                <MonitorUp className="h-4 w-4" strokeWidth={1.5} />
-              </Button>
-              <Button size="sm" variant="live" className="h-8 gap-1.5 rounded-pill px-3 text-xs">
-                <Radio className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Recording
-              </Button>
-              <Button size="icon-sm" variant="destructive" aria-label="Leave call">
-                <PhoneOff className="h-4 w-4" strokeWidth={1.5} />
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        {/* Right Side Panel */}
-        <Card className="flex flex-col lg:col-span-4">
-          <CardHeader className="pb-0">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Sparkles className="h-4 w-4 text-live" strokeWidth={1.75} />
-              Meeting Co-Pilot
+      {liveRooms.length > 0 && (
+        <Card className="border-live-border/60">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              In Progress ({liveRooms.length})
             </CardTitle>
+            <CardDescription>Active video rooms currently running.</CardDescription>
           </CardHeader>
-          <div className="px-5 pt-2">
-            <AnimatedTabs
-              layoutGroupId="meeting-panel"
-              value={panelTab}
-              onChange={setPanelTab}
-              items={[
-                { value: "ai", label: "AI" },
-                { value: "transcript", label: "Transcript" },
-                { value: "prospect", label: "Prospect" },
-                { value: "chat", label: "Chat", count: 2 },
-              ]}
-            />
-          </div>
-          <CardContent className="flex-1 pt-4 text-xs">
-            {panelTab === "ai" && (
-              <div className="space-y-3">
-                <Badge variant="live">Live objection detected</Badge>
-                <StreamingText
-                  text="Maya asked about calendar webhook latency when 10+ reps are assigned. Suggest highlighting the 5-minute atomic SlotHold lock plus re-verification at confirm time."
-                />
-              </div>
-            )}
-            {panelTab === "transcript" && (
-              <div className="space-y-2.5 text-fg-secondary">
-                <p>
-                  <span className="font-mono text-fg-tertiary">13:08</span>{" "}
-                  <strong className="text-fg-primary">Maya:</strong> How do you prevent two SDRs from grabbing the same slot?
-                </p>
-                <p>
-                  <span className="font-mono text-fg-tertiary">13:15</span>{" "}
-                  <strong className="text-fg-primary">Arjun:</strong> Selecting a slot places a 5-minute database hold backed by a Postgres exclusion constraint.
-                </p>
-              </div>
-            )}
-            {panelTab === "prospect" && (
-              <div className="space-y-2 text-fg-secondary">
-                <div className="font-medium text-fg-primary">Kinetix Robotics · 1010-02</div>
-                <div>Seats: 140 engineers · Target go-live: Q1 2027</div>
-                <div>Booked by: Rohan Verma (SDR)</div>
-              </div>
-            )}
-            {panelTab === "chat" && (
-              <div className="space-y-2 text-fg-secondary">
-                <div className="rounded-control bg-muted p-2.5">
-                  <strong className="text-fg-primary">Arjun:</strong> Dropping the architecture deck link here.
-                </div>
-                <div className="rounded-control bg-muted p-2.5">
-                  <strong className="text-fg-primary">Maya:</strong> Received, thanks!
-                </div>
-              </div>
-            )}
-          </CardContent>
+          <CardContent className="space-y-2">{liveRooms.map(renderRow)}</CardContent>
         </Card>
-      </div>
+      )}
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>Scheduled Rooms ({upcomingRooms.length})</CardTitle>
+          <CardDescription>
+            Rooms open automatically 10 minutes before start (hosts can open early).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {upcomingRooms.length === 0 ? (
+            <p className="py-6 text-center text-xs text-fg-tertiary">
+              No scheduled meetings right now. Book a slot from Agent Desk or Public Booking.
+            </p>
+          ) : (
+            upcomingRooms.map(renderRow)
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>Completed &amp; Recordings ({completedRooms.length})</CardTitle>
+          <CardDescription>
+            Completed sessions with linked recordings ready for Phase 5 AI MoM.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {completedRooms.length === 0 ? (
+            <p className="py-6 text-center text-xs text-fg-tertiary">
+              Completed meetings and saved recordings will appear here.
+            </p>
+          ) : (
+            completedRooms.map(renderRow)
+          )}
+        </CardContent>
+      </Card>
     </PageTransition>
   );
 }

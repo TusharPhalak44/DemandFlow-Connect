@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-08 — Phase 4: Video Meeting Rooms (LiveKit)
+
+### Added
+- **Database Schema (`prisma/schema.prisma`)**: Added `BookingStatus.IN_PROGRESS`, `Booking.roomStartedAt`/`roomEndedAt`, `RoomLobbyEntry` (`WAITING | ADMITTED | DENIED | LEFT`), `RoomMessage` (persistent chat + safe file links), and `MeetingRecording` (LiveKit Egress / local dev storage + `transcriptStatus: READY_FOR_TRANSCRIPTION` hook for Phase 5 AI MoM).
+- **Server-Side LiveKit Tokens & Signed Guest Links (`src/features/rooms/`)**: Short-lived (15-min TTL) LiveKit JWTs minted server-side with `roomAdmin` + `roomRecord` for Hosts and standard media/data grants for Admitted Guests only; HMAC-SHA256 signed guest join links (`/room/[bookingId]?guestToken=...`) embedded in confirmation/reminder emails with zero account required; 10-minute pre-open window with host early-open override.
+- **Video Meeting Room (`/room/[bookingId]`)**:
+  - **Pre-Join**: Live camera/mic preview (`playsInline` for Mobile Safari), microphone/camera/speaker device pickers, editable display name, background blur (`@livekit/track-processors` with fallback), and graceful listen-only fallback on permission denial.
+  - **Waiting Room / Lobby**: Guests wait until the host clicks **Admit** / **Deny** from the cyan lobby chip or toast notification.
+  - **In-Call Stage**: Grid & Speaker view toggle, Screen Share, Mic/Cam/Blur controls, Raise Hand, animated Reactions via LiveKit DataChannel, cyan Connection-Quality telemetry pill, reconnect banner, host Mute/Remove participant moderation (`RoomServiceClient`), and persistent Chat + File Links panel.
+  - **Recording & Consent**: Host-only recording via LiveKit Egress (S3-compatible storage when configured; local dev artifact under `./storage/recordings/` served via authenticated `/api/recordings/[id]/download`), pulsing crimson `REC` badge, visible recording consent banner to all participants, and LiveKit webhook receiver (`/api/webhooks/livekit`).
+- **Auto Status Lifecycle, Booking Sheet & Live `/meetings` Hub**: Host join auto-sets booking status to `IN_PROGRESS`, ending sets `COMPLETED` (all logged to `AuditLog`); Booking Detail Side Sheet displays Join Room, Copy Guest Link, linked Recordings, and Chat count; `/meetings` lists live, upcoming, and completed rooms with recordings.
+- **Automated Tests**: Added `room-token.test.ts`, `livekit-grants.test.ts`, and `lobby-and-lifecycle.test.ts` (74/74 tests passing across 20 suites).
+
 ## 2026-12-08 — Phase 3: External Public Booking, Meeting Types CRUD & Embeddable Widget
 
 ### Added

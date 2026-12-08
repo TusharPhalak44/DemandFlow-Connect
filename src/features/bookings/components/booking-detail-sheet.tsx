@@ -11,10 +11,13 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Film,
   History,
   Mail,
+  MessageSquare,
   Phone,
   UserX,
+  Video,
   X,
   XCircle,
 } from "lucide-react";
@@ -36,9 +39,10 @@ export interface BookingDetailSheetProps {
 
 const STATUS_BADGE: Record<
   string,
-  { label: string; variant: "success" | "warning" | "danger" | "neutral" | "accent" }
+  { label: string; variant: "success" | "warning" | "danger" | "neutral" | "accent" | "live" }
 > = {
   CONFIRMED: { label: "Confirmed", variant: "success" },
+  IN_PROGRESS: { label: "In progress", variant: "live" },
   RESCHEDULED: { label: "Rescheduled", variant: "accent" },
   COMPLETED: { label: "Completed", variant: "success" },
   NO_SHOW: { label: "No-show", variant: "warning" },
@@ -52,6 +56,14 @@ const ACTION_LABELS: Record<string, string> = {
   "booking.cancelled": "Booking cancelled",
   "booking.marked_completed": "Marked completed",
   "booking.marked_no_show": "Marked no-show",
+  "room.host_joined": "Host joined room",
+  "room.guest_joined": "Guest joined room",
+  "room.guest_admitted": "Guest admitted from lobby",
+  "room.guest_denied": "Guest denied in lobby",
+  "room.participant_left": "Participant left room",
+  "room.ended": "Meeting ended",
+  "room.recording_started": "Recording started",
+  "room.recording_stopped": "Recording saved",
 };
 
 export function BookingDetailSheet({
@@ -371,7 +383,40 @@ export function BookingDetailSheet({
                   )}
                 </div>
 
-                {/* Action Controls */}
+                {/* Video Room & Action Controls */}
+                {(detail.status === "CONFIRMED" ||
+                  detail.status === "IN_PROGRESS" ||
+                  detail.status === "RESCHEDULED") && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-control border border-live-border/60 bg-live-soft/30 p-3">
+                    <Button asChild size="sm" variant="live" className="gap-1.5">
+                      <a href={`/room/${detail.id}`}>
+                        <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        {detail.status === "IN_PROGRESS" ? "Rejoin live room" : "Join video room"}
+                      </a>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="gap-1.5"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(detail.guestJoinUrl);
+                          toast({
+                            tone: "success",
+                            title: "Copied signed guest room link",
+                            description: "Guest can join directly with no account needed.",
+                          });
+                        } catch {
+                          toast({ tone: "warning", title: "Could not access clipboard" });
+                        }
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Copy guest link
+                    </Button>
+                  </div>
+                )}
+
                 {detail.canMutate && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
@@ -678,6 +723,60 @@ export function BookingDetailSheet({
                     </a>
                   </div>
                 </div>
+
+                {/* Recordings & Chat Summary */}
+                {(detail.recordings.length > 0 || detail.roomMessagesCount > 0) && (
+                  <div className="rounded-control border border-border-subtle bg-surface/60 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                        <Film className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                        Room Recordings &amp; Chat
+                      </div>
+                      {detail.roomMessagesCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-fg-tertiary tabular-nums">
+                          <MessageSquare className="h-3 w-3" strokeWidth={1.5} />
+                          {detail.roomMessagesCount} chat msg{detail.roomMessagesCount === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </div>
+
+                    {detail.recordings.length === 0 ? (
+                      <p className="text-xs text-fg-tertiary">No recordings saved for this meeting.</p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {detail.recordings.map((rec) => (
+                          <div
+                            key={rec.id}
+                            className="flex items-center justify-between gap-2 rounded-control border border-border-subtle bg-canvas/60 px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 font-medium text-fg-primary">
+                                <span>Recording</span>
+                                <Badge
+                                  variant={rec.status === "READY" ? "success" : "neutral"}
+                                  className="text-[10px]"
+                                >
+                                  {rec.status}
+                                </Badge>
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-fg-tertiary tabular-nums">
+                                {rec.durationSec ? `${rec.durationSec}s` : "Processing"} ·{" "}
+                                {rec.storageProvider} · AI MoM: {rec.transcriptStatus.toLowerCase().replace(/_/g, " ")}
+                              </div>
+                            </div>
+                            {rec.status === "READY" && (
+                              <Button asChild size="sm" variant="secondary" className="h-7 text-xs">
+                                <a href={rec.downloadUrl} target="_blank" rel="noreferrer">
+                                  Open
+                                </a>
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Intake Answers */}
                 {Object.keys(detail.intakeAnswers).length > 0 && (
