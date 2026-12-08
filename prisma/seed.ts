@@ -7,8 +7,10 @@ import {
   CampaignStatus,
   CampaignType,
   ClientStatus,
+  DealStage,
   IntakeFieldType,
   MeetingLocationType,
+  NotificationType,
   PrismaClient,
   Role,
   UserStatus,
@@ -689,7 +691,107 @@ async function main() {
     });
   }
 
-  // 5. Audit Log entry
+  // 5. Phase 6: Link CLIENT_VIEWER to Client 1010 + white-label branding + sample Deals & Notifications
+  const client1010 = await prisma.client.findUnique({
+    where: { orgId_code: { orgId: org.id, code: "1010" } },
+  });
+  const viewerUser = usersByEmail.get("viewer@vantascale.io");
+  const repArjunId = usersByEmail.get("arjun.mehta@tarajglobal.io")!.id;
+  const repPriyaId = usersByEmail.get("priya.nair@tarajglobal.io")!.id;
+
+  if (client1010) {
+    await prisma.client.update({
+      where: { id: client1010.id },
+      data: {
+        portalTitle: "VantaScale Executive Command Portal",
+        brandColorId: 1,
+      },
+    });
+    if (viewerUser) {
+      await prisma.user.update({
+        where: { id: viewerUser.id },
+        data: { clientId: client1010.id },
+      });
+    }
+  }
+
+  const existingDealCount = await prisma.deal.count({ where: { orgId: org.id } });
+  if (existingDealCount === 0) {
+    const orgContacts = await prisma.contact.findMany({
+      where: { orgId: org.id },
+      include: { bookings: { orderBy: { createdAt: "desc" }, take: 1 } },
+      take: 4,
+    });
+    const stages: DealStage[] = [
+      DealStage.MEETING_BOOKED,
+      DealStage.PROPOSAL,
+      DealStage.QUALIFIED,
+      DealStage.CLOSED_WON,
+    ];
+    const values = [24000, 42000, 18500, 36000];
+    const nextSteps = [
+      "Send security architecture & InfoSec brief",
+      "Walk through annual enterprise pricing with VP RevOps",
+      "Confirm 15-rep sandbox pilot dates",
+      "Kick off onboarding & calendar sync rollout",
+    ];
+    for (let i = 0; i < orgContacts.length; i++) {
+      const contact = orgContacts[i]!;
+      const ownerId = i % 2 === 0 ? repArjunId : repPriyaId;
+      const dueDate = new Date(Date.now() + (i - 1) * 2 * 86_400_000);
+      await prisma.contact.update({
+        where: { id: contact.id },
+        data: {
+          leadOwnerId: ownerId,
+          nextStepTitle: nextSteps[i] ?? "Follow up on meeting notes",
+          nextStepDueAt: dueDate,
+        },
+      });
+      await prisma.deal.create({
+        data: {
+          orgId: org.id,
+          contactId: contact.id,
+          clientId: contact.clientId,
+          bookingId: contact.bookings[0]?.id ?? null,
+          ownerUserId: ownerId,
+          title: `${contact.company ?? contact.name} — Annual Rollout`,
+          stage: stages[i] ?? DealStage.LEAD,
+          valueUsd: values[i] ?? 20000,
+          nextStepTitle: nextSteps[i] ?? "Send follow-up summary",
+          nextStepDueAt: dueDate,
+          notes: "Linked from DemandFlow Connect outbound campaign pipeline.",
+        },
+      });
+    }
+  }
+
+  const existingNotifCount = await prisma.notification.count({
+    where: { orgId: org.id, userId: adminId },
+  });
+  if (existingNotifCount === 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          orgId: org.id,
+          userId: adminId,
+          type: NotificationType.NEW_BOOKING,
+          title: "New enterprise demo booked",
+          body: "Campaign 1010-02 booked a live discovery session with VantaScale Cloud.",
+          href: "/calendar",
+        },
+        {
+          orgId: org.id,
+          userId: adminId,
+          type: NotificationType.OVERDUE_ACTION_ITEM,
+          title: "Action items due for follow-up",
+          body: "Review pending meeting action items and approve AI MoM summaries.",
+          href: "/follow-ups",
+        },
+      ],
+    });
+  }
+
+  // 6. Audit Log entry
   await prisma.auditLog.create({
     data: {
       orgId: org.id,

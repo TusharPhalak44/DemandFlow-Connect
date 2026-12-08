@@ -154,6 +154,23 @@ enum AiJobStatus {
   FAILED
 }
 
+enum DealStage {
+  LEAD
+  QUALIFIED
+  MEETING_BOOKED
+  PROPOSAL
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum NotificationType {
+  NEW_BOOKING
+  NO_SHOW
+  OVERDUE_ACTION_ITEM
+  MOM_APPROVED
+  SYSTEM
+}
+
 model Organization {
   id                  String   @id @default(uuid()) @db.Uuid
   name                String
@@ -161,6 +178,8 @@ model Organization {
   defaultTimezone     String   @default("Asia/Kolkata")
   dataRetentionDays   Int      @default(90)
   piiRedactionEnabled Boolean  @default(false)
+  slackWebhookUrl     String?
+  digestEmailEnabled  Boolean  @default(true)
   branding            Json?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -188,6 +207,8 @@ model Organization {
   meetingMoms         MeetingMom[]
   bookingActionItems  BookingActionItem[]
   aiUsageLogs         AiUsageLog[]
+  deals               Deal[]
+  notifications       Notification[]
 }
 
 model User {
@@ -201,6 +222,7 @@ model User {
   publicNoIndex Boolean    @default(false)
   role          Role       @default(ADMIN)
   status        UserStatus @default(ACTIVE)
+  clientId      String?    @db.Uuid
   timezone      String     @default("Asia/Kolkata")
   avatarUrl     String?
   avatarColor   Int        @default(1)
@@ -223,8 +245,13 @@ model User {
   hostedBookings      Booking[]            @relation("BookingHost")
   bookedBookings      Booking[]            @relation("BookingAgent")
   meetingTypes        MeetingType[]
+  assignedClient      Client?              @relation("ClientViewerUsers", fields: [clientId], references: [id], onDelete: SetNull)
+  ownedContacts       Contact[]            @relation("ContactLeadOwner")
+  ownedDeals          Deal[]               @relation("DealOwner")
+  notifications       Notification[]
 
   @@index([orgId])
+  @@index([clientId])
 }
 
 model Account {
@@ -292,17 +319,22 @@ model Client {
   industry    String?
   status      ClientStatus @default(ACTIVE)
   notes       String?      @db.Text
-  leadOwnerId String?      @db.Uuid
-  managerId   String?      @db.Uuid
-  archivedAt  DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  leadOwnerId  String?      @db.Uuid
+  managerId    String?      @db.Uuid
+  logoUrl      String?
+  portalTitle  String?
+  brandColorId Int          @default(1)
+  archivedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   leadOwner    User?        @relation("ClientLeadOwner", fields: [leadOwnerId], references: [id], onDelete: SetNull)
   manager      User?        @relation("ClientManager", fields: [managerId], references: [id], onDelete: SetNull)
   contacts     Contact[]
   campaigns    Campaign[]
+  viewerUsers  User[]       @relation("ClientViewerUsers")
+  deals        Deal[]
 
   @@unique([orgId, code])
   @@index([orgId])
@@ -316,14 +348,19 @@ model Contact {
   name      String
   email     String
   phone     String?
-  company   String?
-  title     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  company       String?
+  title         String?
+  leadOwnerId   String?   @db.Uuid
+  nextStepTitle String?
+  nextStepDueAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  leadOwner    User?        @relation("ContactLeadOwner", fields: [leadOwnerId], references: [id], onDelete: SetNull)
   bookings     Booking[]
+  deals        Deal[]
 
   @@index([orgId])
   @@index([orgId, email])
@@ -591,6 +628,7 @@ model Booking {
   mom              MeetingMom?
   actionItems      BookingActionItem[]
   aiUsageLogs      AiUsageLog[]
+  deals            Deal[]
 
   @@index([orgId])
   @@index([orgId, hostUserId, startAt, endAt])
@@ -803,4 +841,51 @@ model AiUsageLog {
 
   @@index([orgId])
   @@index([orgId, bookingId])
+}
+
+model Deal {
+  id            String    @id @default(uuid()) @db.Uuid
+  orgId         String    @db.Uuid
+  contactId     String    @db.Uuid
+  clientId      String?   @db.Uuid
+  bookingId     String?   @db.Uuid
+  ownerUserId   String    @db.Uuid
+  title         String
+  stage         DealStage @default(LEAD)
+  valueUsd      Int       @default(0)
+  nextStepTitle String?
+  nextStepDueAt DateTime?
+  notes         String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contact      Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  booking      Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  owner        User         @relation("DealOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  @@index([orgId])
+  @@index([orgId, stage])
+  @@index([orgId, ownerUserId])
+  @@index([orgId, contactId])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  orgId     String           @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType @default(SYSTEM)
+  title     String
+  body      String           @db.Text
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, userId, readAt])
 }
