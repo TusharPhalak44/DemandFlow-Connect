@@ -72,6 +72,7 @@ export function NotificationSettingsCard({
           noShows: number;
           overdueActionItems: number;
           emailsSent: number;
+          emailMode?: "resend" | "pending_setup" | "disabled";
           slackStatus: string;
         }>;
         error?: string;
@@ -85,11 +86,15 @@ export function NotificationSettingsCard({
         return;
       }
       const first = data.results?.[0];
+      const emailSummary =
+        first?.emailMode === "pending_setup"
+          ? "email paused (Resend pending setup)"
+          : `${first?.emailsSent ?? 0} email`;
       toast({
-        tone: "success",
-        title: "Digest dispatched",
+        tone: first?.emailMode === "pending_setup" ? "warning" : "success",
+        title: "Digest run completed",
         description: first
-          ? `${first.newBookings} booked · ${first.noShows} no-shows · ${first.overdueActionItems} overdue (${first.emailsSent} email, Slack: ${first.slackStatus}).`
+          ? `${first.newBookings} booked · ${first.noShows} no-shows · ${first.overdueActionItems} overdue (${emailSummary}, Slack: ${first.slackStatus}).`
           : "Daily digest executed.",
       });
     } finally {

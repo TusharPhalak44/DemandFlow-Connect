@@ -316,6 +316,19 @@ export function MeetingRoomExperience({
   );
   const [recElapsedSec, setRecElapsedSec] = React.useState(0);
   const [recBusy, setRecBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    if (initialData.activeRecording?.startedAt) {
+      const elapsed = Math.max(
+        0,
+        Math.floor(
+          (Date.now() - new Date(initialData.activeRecording.startedAt).getTime()) /
+            1000,
+        ),
+      );
+      setRecElapsedSec(elapsed);
+    }
+  }, [initialData.activeRecording?.startedAt]);
   const [savedRecordings, setSavedRecordings] = React.useState(initialData.recordings);
   const [copiedGuestLink, setCopiedGuestLink] = React.useState(false);
 
@@ -917,6 +930,13 @@ export function MeetingRoomExperience({
         tone: decision === "ADMIT" ? "success" : "warning",
         title: decision === "ADMIT" ? "Guest admitted to room" : "Guest declined",
       });
+    } else {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      toast({
+        tone: "danger",
+        title: "Lobby action failed",
+        description: errData.error ?? "Could not update lobby guest status.",
+      });
     }
   };
 
@@ -1075,6 +1095,13 @@ export function MeetingRoomExperience({
         tone: action === "mute" ? "default" : "warning",
         title: action === "mute" ? "Participant muted" : "Participant removed",
       });
+    } else {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      toast({
+        tone: "danger",
+        title: action === "mute" ? "Could not mute participant" : "Could not remove participant",
+        description: errData.error ?? "Participant may have already disconnected.",
+      });
     }
   };
 
@@ -1193,8 +1220,18 @@ export function MeetingRoomExperience({
           rec.start();
           speechRecRef.current = rec;
         } catch {
-          // Graceful fallback to live caption bar
+          toast({
+            tone: "default",
+            title: "Browser speech captions unavailable",
+            description: "Use the manual caption bar below to share live caption notes.",
+          });
         }
+      } else {
+        toast({
+          tone: "default",
+          title: "Live speech recognition not supported in this browser",
+          description: "Chrome/Edge support automatic captions; you can still type captions manually below.",
+        });
       }
     }
   };
@@ -1289,7 +1326,10 @@ export function MeetingRoomExperience({
             }),
           },
         );
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          storagePending?: boolean;
+          notice?: string | null;
           recording?: {
             id: string;
             status: string;
@@ -1300,6 +1340,14 @@ export function MeetingRoomExperience({
             transcriptStatus: string;
           };
         };
+        if (!res.ok) {
+          toast({
+            tone: "danger",
+            title: "Could not stop recording",
+            description: data.error ?? "Please retry stopping the recording.",
+          });
+          return;
+        }
         setRecordingActive(false);
         setActiveRecordingId(null);
         broadcastRoomEvent({ type: "recording_state", active: false });
@@ -1307,16 +1355,28 @@ export function MeetingRoomExperience({
           setSavedRecordings((prev) => [
             {
               ...data.recording!,
-              downloadUrl: `/api/recordings/${data.recording!.id}/download`,
+              downloadUrl: data.storagePending
+                ? ""
+                : `/api/recordings/${data.recording!.id}/download`,
             },
             ...prev,
           ]);
         }
-        toast({
-          tone: "success",
-          title: "Recording saved to booking",
-          description: "Linked on the Booking Detail Side Sheet & ready for Phase 5 AI MoM.",
-        });
+        if (data.storagePending) {
+          toast({
+            tone: "warning",
+            title: "Recording logged · cloud storage pending",
+            description:
+              data.notice ??
+              "Cloud recording storage (S3) is pending setup. Session metadata was saved cleanly.",
+          });
+        } else {
+          toast({
+            tone: "success",
+            title: "Recording saved to booking",
+            description: "Linked on the booking Notes & AI MoM sheet.",
+          });
+        }
       }
     } finally {
       setRecBusy(false);
@@ -1531,10 +1591,7 @@ export function MeetingRoomExperience({
                       autoPlay
                       playsInline
                       muted
-                      className={cn(
-                        "h-full w-full object-cover",
-                        blurEnabled && "scale-[1.03] blur-[2px]",
-                      )}
+                      className="h-full w-full object-cover"
                     />
                   ) : (
                     <div className="flex flex-col items-center gap-2 text-center">
@@ -1692,9 +1749,9 @@ export function MeetingRoomExperience({
                       />
                     </div>
 
-                    {!initialData.livekitConfigured && (
+                    {!initialData.livekitConfigured && isHost && (
                       <div className="rounded-control border border-border-subtle bg-subtle/50 px-3 py-2 text-[11px] text-fg-secondary">
-                        LiveKit credentials are not saved in <code className="font-mono">.env.local</code> yet — room controls, lobby, chat, and local recording will run in local preview mode.
+                        LiveKit media credentials are pending setup — room controls, lobby, and chat are running in local preview mode.
                       </div>
                     )}
 
@@ -1913,7 +1970,7 @@ export function MeetingRoomExperience({
                       <VideoTrackRenderer
                         track={tile.videoTrack}
                         muted={tile.isLocal}
-                        blurCss={tile.isLocal && blurEnabled}
+                        blurCss={false}
                       />
                     ) : (
                       <div className="flex flex-col items-center gap-2 text-center">
@@ -2082,7 +2139,7 @@ export function MeetingRoomExperience({
               >
                 <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
                 {unreadChat > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-fg">
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground">
                     {unreadChat}
                   </span>
                 )}

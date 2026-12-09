@@ -76,6 +76,10 @@ export function buildRecipientRoomUrl(
   return buildGuestRoomJoinUrl(ctx.bookingId, guestToken, getAppBaseUrl());
 }
 
+export function isResendConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY?.trim());
+}
+
 async function deliverEmail(params: {
   to: string;
   subject: string;
@@ -277,6 +281,7 @@ export async function sendBookingRescheduledEmails(
       const prevFmt = formatRecipientMeetingTime(previousStartAt, previousEndAt, r.timezone);
       const nextFmt = formatRecipientMeetingTime(ctx.startAt, ctx.endAt, r.timezone);
       const { rescheduleUrl, cancelUrl } = buildActionLinks(ctx, r.role, r.email);
+      const recipientRoomUrl = buildRecipientRoomUrl(ctx, r.role);
 
       return deliverEmail({
         to: r.email,
@@ -292,7 +297,7 @@ export async function sendBookingRescheduledEmails(
           newTimeRangeLabel: nextFmt.timeRangeLabel,
           timezoneLabel: `${nextFmt.tzShort} · ${r.timezone}`,
           reason,
-          roomUrl,
+          roomUrl: recipientRoomUrl,
           rescheduleUrl,
           cancelUrl,
         }),
@@ -304,6 +309,7 @@ export async function sendBookingRescheduledEmails(
           },
         ],
         meta: {
+          Room: recipientRoomUrl,
           Reschedule: rescheduleUrl,
           Cancel: cancelUrl,
         },

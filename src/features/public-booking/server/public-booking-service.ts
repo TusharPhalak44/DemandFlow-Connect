@@ -19,10 +19,12 @@ import {
 } from "@/features/bookings/lib/manage-token";
 import {
   buildBookingRoomUrl,
+  isResendConfigured,
   sendBookingConfirmationEmails,
 } from "@/features/emails/server/mailer";
 import { buildBookingIcs } from "@/features/emails/lib/ics";
 import { scheduleRemindersForBooking } from "@/features/reminders/server/reminder-service";
+import { createNotificationsForUsers } from "@/features/notifications/server/notification-service";
 import type { IntakeQuestionItem } from "@/features/meeting-types/lib/schemas";
 import { isHoneypotTripped, validatePublicEmail } from "../lib/abuse-guard";
 import {
@@ -30,7 +32,7 @@ import {
   buildOutlookCalendarAddUrl,
 } from "../lib/calendar-links";
 import { buildBookedPostMessage } from "../lib/embed-snippets";
-import { verifyTurnstileToken } from "./turnstile";
+import { isTurnstileConfigured, verifyTurnstileToken } from "./turnstile";
 
 const HOLD_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -271,7 +273,9 @@ export async function getPublicMeetingTypeBookingData(params: {
       intakeQuestions: parseQuestions(mt.intakeQuestions),
     },
     viewerTimezone: viewerTz,
-    turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null,
+    turnstileSiteKey: isTurnstileConfigured()
+      ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!.trim()
+      : null,
     days: computed.days,
   };
 }
@@ -574,6 +578,7 @@ export async function confirmPublicBooking(params: {
   }
 
   const hostName = user.name ?? user.email;
+  let emailDelivered = false;
   try {
     await scheduleRemindersForBooking({
       orgId,
@@ -586,7 +591,7 @@ export async function confirmPublicBooking(params: {
       repEmail: user.email,
       repTimezone: user.timezone,
     });
-    await sendBookingConfirmationEmails({
+    const sendResults = await sendBookingConfirmationEmails({
       bookingId: createdBooking.id,
       orgId,
       campaignCode: mt.slug.toUpperCase(),
@@ -602,9 +607,23 @@ export async function confirmPublicBooking(params: {
       endAt,
       icsSequence: createdBooking.icsSequence,
     });
+    emailDelivered =
+      isResendConfigured() &&
+      sendResults.some(
+        (r) => r.status === "fulfilled" && r.value.mode === "resend",
+      );
   } catch (mailErr) {
     console.error("[public-booking] email/reminder error:", mailErr);
   }
+
+  await createNotificationsForUsers({
+    orgId,
+    userIds: [user.id],
+    type: "NEW_BOOKING",
+    title: `New booking: ${mt.name}`,
+    body: `${guestName}${params.company ? ` (${params.company})` : ""} booked ${mt.name}.`,
+    href: `/meetings?bookingId=${createdBooking.id}`,
+  }).catch(() => null);
 
   const icsContent = buildBookingIcs({
     bookingId: createdBooking.id,
@@ -638,6 +657,7 @@ export async function confirmPublicBooking(params: {
     locationSummary,
     roomUrl,
     manageUrl,
+    emailDelivered,
     googleEventId: googleResult.googleEventId,
     googleCalendarUrl: buildGoogleCalendarAddUrl(calInput),
     outlookCalendarUrl: buildOutlookCalendarAddUrl(calInput),

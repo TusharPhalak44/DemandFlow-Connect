@@ -677,12 +677,14 @@ export async function approveAndEmailBookingMom(
 
   const prisma = getPrisma();
   const now = new Date();
+  const emailDelivered = deliveryResults.some((r) => r.mode === "resend");
+
   await prisma.meetingMom.update({
     where: { id: booking.mom.id },
     data: {
       approvedAt: now,
       approvedByUserId: actor.id,
-      emailedAt: now,
+      ...(emailDelivered ? { emailedAt: now } : {}),
     },
   });
 
@@ -690,12 +692,13 @@ export async function approveAndEmailBookingMom(
     data: {
       orgId: actor.orgId,
       actorId: actor.id,
-      action: "mom.approved_and_sent",
+      action: emailDelivered ? "mom.approved_and_sent" : "mom.approved",
       entity: "Booking",
       entityId: booking.id,
       details: {
         recipients: [booking.contact.email, booking.host.email],
         deliveryModes: deliveryResults.map((r) => r.mode),
+        emailDelivered,
       },
     },
   });
@@ -705,13 +708,19 @@ export async function approveAndEmailBookingMom(
     userIds: [booking.hostUserId, actor.id],
     type: "MOM_APPROVED",
     title: `MoM approved: ${meetingTitle}`,
-    body: `Approved Minutes of Meeting sent to ${booking.contact.name}.`,
+    body: emailDelivered
+      ? `Approved Minutes of Meeting emailed to ${booking.contact.name}.`
+      : `Minutes of Meeting approved for ${booking.contact.name} (email delivery paused until Resend is configured).`,
     href: "/follow-ups",
   }).catch(() => null);
 
   return {
     approvedAt: now.toISOString(),
-    emailedAt: now.toISOString(),
+    emailedAt: emailDelivered ? now.toISOString() : null,
+    emailDelivered,
+    notice: emailDelivered
+      ? null
+      : "MoM approved and published to the Client Portal. Email delivery is paused until Resend is configured.",
     delivery: deliveryResults,
   };
 }

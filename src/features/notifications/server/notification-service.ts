@@ -190,6 +190,7 @@ export async function runDigestForOrgs(orgId?: string) {
     overdueActionItems: number;
     slackStatus: string;
     emailsSent: number;
+    emailMode: "resend" | "pending_setup" | "disabled";
   }> = [];
 
   for (const org of orgs) {
@@ -267,9 +268,12 @@ export async function runDigestForOrgs(orgId?: string) {
     }
 
     let emailsSent = 0;
+    let emailMode: "resend" | "pending_setup" | "disabled" = org.digestEmailEnabled
+      ? "pending_setup"
+      : "disabled";
     if (org.digestEmailEnabled) {
       for (const admin of admins) {
-        await sendDigestSummaryEmail({
+        const res = await sendDigestSummaryEmail({
           to: admin.email,
           recipientName: admin.name ?? admin.email,
           orgName: org.name,
@@ -279,7 +283,10 @@ export async function runDigestForOrgs(orgId?: string) {
           overdueActionItemsCount: overdueItems.length,
           highlights,
         });
-        emailsSent += 1;
+        if (res.mode === "resend") {
+          emailsSent += 1;
+          emailMode = "resend";
+        }
       }
     }
 
@@ -290,6 +297,7 @@ export async function runDigestForOrgs(orgId?: string) {
       overdueActionItems: overdueItems.length,
       slackStatus,
       emailsSent,
+      emailMode,
     });
   }
 

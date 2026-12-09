@@ -60,6 +60,7 @@ interface ConfirmedPublicBooking {
   locationSummary: string;
   roomUrl: string;
   manageUrl: string;
+  emailDelivered?: boolean;
   googleCalendarUrl: string;
   outlookCalendarUrl: string;
   icsContent: string;
@@ -482,7 +483,7 @@ export function PublicBookingExperience({
                               className={cn(
                                 "rounded-[5px] px-2 py-1 font-medium cursor-pointer",
                                 format12h
-                                  ? "bg-accent text-accent-fg"
+                                  ? "bg-accent text-accent-foreground"
                                   : "text-fg-tertiary hover:text-fg-primary",
                               )}
                             >
@@ -494,7 +495,7 @@ export function PublicBookingExperience({
                               className={cn(
                                 "rounded-[5px] px-2 py-1 font-medium cursor-pointer",
                                 !format12h
-                                  ? "bg-accent text-accent-fg"
+                                  ? "bg-accent text-accent-foreground"
                                   : "text-fg-tertiary hover:text-fg-primary",
                               )}
                             >
@@ -608,9 +609,15 @@ export function PublicBookingExperience({
                           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
                           Change time
                         </Button>
-                        <Badge variant="accent" className="text-[10px]">
-                          5m slot hold active
-                        </Badge>
+                        {holdSeconds > 0 ? (
+                          <Badge variant="accent" className="font-mono text-[10px] tabular-nums">
+                            Slot held · {holdMin}:{holdSecRem}
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning" className="text-[10px]">
+                            Hold expired — re-verify slot on submit
+                          </Badge>
+                        )}
                       </div>
 
                       <h2 className="text-base font-semibold text-fg-primary">
@@ -787,10 +794,16 @@ export function PublicBookingExperience({
                         <h2 className="mt-2.5 text-xl font-semibold tracking-[-0.025em] text-fg-primary">
                           You&apos;re scheduled with {confirmation.hostName}
                         </h2>
-                        <p className="mt-1 text-xs text-fg-secondary">
-                          A confirmation email with a calendar invite (.ics) has been sent to{" "}
-                          <span className="font-medium text-fg-primary">{guestEmail}</span>.
-                        </p>
+                        {confirmation.emailDelivered ? (
+                          <p className="mt-1 text-xs text-fg-secondary">
+                            A confirmation email with a calendar invite (.ics) has been sent to{" "}
+                            <span className="font-medium text-fg-primary">{guestEmail}</span>.
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-fg-secondary">
+                            Your booking is confirmed. Email delivery is currently paused — please bookmark the video room link or add the calendar invite (.ics) below.
+                          </p>
+                        )}
                       </div>
 
                       <div className="mx-auto max-w-md rounded-control border border-border-subtle bg-surface/85 p-4 text-left text-xs space-y-2">

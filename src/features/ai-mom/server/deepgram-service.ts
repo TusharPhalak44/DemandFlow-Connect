@@ -157,24 +157,22 @@ async function resolveAudioBuffer(
   input: TranscribeRecordingInput,
 ): Promise<{ buffer: Buffer; contentType: string } | null> {
   if (input.storageKey) {
-    const safePath = path.resolve(
-      process.cwd(),
-      "storage",
-      "recordings",
-      path.basename(input.storageKey),
-    );
-    try {
-      const stat = await fs.stat(safePath);
-      // Local dev synthetic metadata placeholders are tiny text/json files
-      if (stat.size >= 4096) {
-        const buffer = await fs.readFile(safePath);
-        return {
-          buffer,
-          contentType: input.mimeType || "audio/mp4",
-        };
+    const storageRoot = path.resolve(process.cwd(), "storage");
+    const safePath = path.resolve(storageRoot, input.storageKey);
+    if (safePath.startsWith(storageRoot)) {
+      try {
+        const stat = await fs.stat(safePath);
+        // Local dev synthetic metadata placeholders are tiny text/json files
+        if (stat.size >= 4096) {
+          const buffer = await fs.readFile(safePath);
+          return {
+            buffer,
+            contentType: input.mimeType || "audio/mp4",
+          };
+        }
+      } catch {
+        // File not on disk; fall back to remote URL or dev mock
       }
-    } catch {
-      // File not on disk; fall back to remote URL or dev mock
     }
   }
 
