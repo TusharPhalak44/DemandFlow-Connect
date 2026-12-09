@@ -543,10 +543,17 @@ export function ClientDetailView({
                         variant="ghost"
                         aria-label={`Delete ${ct.name}`}
                         onClick={async () => {
+                          if (!window.confirm(`Remove contact ${ct.name}?`)) return;
                           const res = await deleteContactAction(ct.id, client.id);
                           if (res.ok) {
                             toast({ tone: "warning", title: `Removed ${ct.name}` });
                             router.refresh();
+                          } else {
+                            toast({
+                              tone: "danger",
+                              title: "Could not remove contact",
+                              description: res.error ?? "Please try again.",
+                            });
                           }
                         }}
                         className="h-8 text-xs text-fg-tertiary hover:text-danger"

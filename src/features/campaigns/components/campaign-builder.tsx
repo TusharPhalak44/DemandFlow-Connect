@@ -526,17 +526,34 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                   <label className="mb-1.5 block text-xs font-medium text-fg-secondary">
                     End date (optional)
                   </label>
-                  <div className="flex items-center gap-2">
-                    <DatePicker
-                      value={endDate ?? new Date(Date.now() + 30 * 86400000)}
-                      onChange={(d) => setEndDate(d)}
-                    />
-                    {endDate && canEdit && (
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setEndDate(null)}>
-                        Clear
-                      </Button>
-                    )}
-                  </div>
+                <div className="flex items-center gap-2">
+                  {endDate ? (
+                    <>
+                      <DatePicker
+                        value={endDate}
+                        onChange={(d) => {
+                          if (canEdit) setEndDate(d);
+                        }}
+                      />
+                      {canEdit && (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setEndDate(null)}>
+                          Clear
+                        </Button>
+                      )}
+                    </>
+                  ) : canEdit ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setEndDate(new Date(startDate.getTime() + 30 * 86400000))}
+                    >
+                      Set end date
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-fg-tertiary">No end date</span>
+                  )}
+                </div>
                 </div>
               </div>
 
@@ -1172,27 +1189,43 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
 
               <div className="space-y-2 border-t border-border-subtle pt-4">
                 <div className="text-xs font-semibold text-fg-primary">Link Expiry (Optional)</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-60">
-                    <DatePicker
-                      value={expiryDate ?? new Date(Date.now() + 14 * 86400000)}
-                      onChange={(d) => handleSaveExpiry(d)}
-                    />
+                {canEdit && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {expiryDate ? (
+                      <>
+                        <div className="w-60">
+                          <DatePicker
+                            value={expiryDate}
+                            onChange={(d) => handleSaveExpiry(d)}
+                          />
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={savingExpiry}
+                          onClick={() => handleSaveExpiry(null)}
+                        >
+                          Clear expiry
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={savingExpiry}
+                        onClick={() =>
+                          handleSaveExpiry(new Date(Date.now() + 14 * 86400000))
+                        }
+                      >
+                        Set link expiry (14d)
+                      </Button>
+                    )}
                   </div>
-                  {expiryDate && canEdit && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={savingExpiry}
-                      onClick={() => handleSaveExpiry(null)}
-                    >
-                      Clear expiry
-                    </Button>
-                  )}
-                </div>
+                )}
                 <p className="text-[11px] text-fg-tertiary">
                   {expiryDate
-                    ? `Expires on ${expiryDate.toDateString()}. Agents visiting after expiry see a Link Expired page.`
+                    ? `Expires on ${expiryDate.toISOString().slice(0, 10)}. Agents visiting after expiry see a Link Expired page.`
                     : "No expiry set — active until manually rotated or campaign is archived."}
                 </p>
               </div>

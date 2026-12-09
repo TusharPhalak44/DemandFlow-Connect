@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Sparkles } from "lucide-react";
 import { PageTransition } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,12 @@ export function FollowUpsBoard({
   initialItems: FollowUpItemDTO[];
   viewerTimezone: string;
 }) {
+  const router = useRouter();
   const { toast } = useToast();
+  const [todayIso, setTodayIso] = React.useState("");
+  React.useEffect(() => {
+    setTodayIso(new Date().toISOString().slice(0, 10));
+  }, []);
   const [items, setItems] = React.useState(initialItems);
   const [filter, setFilter] = React.useState<"open" | "completed" | "all">(
     "open",
@@ -165,7 +171,14 @@ export function FollowUpsBoard({
 
                   <div className="flex items-center gap-2">
                     {item.dueDate && (
-                      <Badge variant="neutral" className="font-mono text-[11px]">
+                      <Badge
+                        variant={
+                          !item.completed && item.dueDate < todayIso
+                            ? "danger"
+                            : "neutral"
+                        }
+                        className="font-mono text-[11px]"
+                      >
                         <Clock className="mr-1 h-3 w-3" />
                         {item.dueDate}
                       </Badge>
@@ -195,6 +208,7 @@ export function FollowUpsBoard({
         viewerTimezone={viewerTimezone}
         initialTab="notes"
         onClose={() => setSelectedBookingId(null)}
+        onMutated={() => router.refresh()}
       />
     </PageTransition>
   );

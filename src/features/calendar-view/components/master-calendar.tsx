@@ -86,9 +86,33 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
   const [selectedBookingId, setSelectedBookingId] = React.useState<string | null>(null);
 
   const tz = data.actor.timezone || "Asia/Kolkata";
-  const todayIso = formatInTimeZone(new Date(), tz, "yyyy-MM-dd");
-  const nowHour = Number(formatInTimeZone(new Date(), tz, "H"));
-  const nowMinute = Number(formatInTimeZone(new Date(), tz, "m"));
+  const [nowClock, setNowClock] = React.useState<{
+    todayIso: string;
+    hour: number;
+    minute: number;
+  }>(() => ({
+    todayIso: formatInTimeZone(new Date(), tz, "yyyy-MM-dd"),
+    hour: -1,
+    minute: 0,
+  }));
+
+  React.useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setNowClock({
+        todayIso: formatInTimeZone(now, tz, "yyyy-MM-dd"),
+        hour: Number(formatInTimeZone(now, tz, "H")),
+        minute: Number(formatInTimeZone(now, tz, "m")),
+      });
+    };
+    updateClock();
+    const id = window.setInterval(updateClock, 60_000);
+    return () => window.clearInterval(id);
+  }, [tz]);
+
+  const todayIso = nowClock.todayIso;
+  const nowHour = nowClock.hour;
+  const nowMinute = nowClock.minute;
 
   const range = React.useMemo(
     () => getRangeForView(anchorDate, view),
@@ -554,7 +578,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                       {String(hour).padStart(2, "0")}:00
                     </div>
                     {weekDays.map((d) => {
-                      const iso = format(d, "yyyy-MM-dd");
+                      const iso = formatInTimeZone(d, tz, "yyyy-MM-dd");
                       const cellBookings = (bookingsByDay.get(iso) ?? []).filter(
                         (b) => Number(formatInTimeZone(new Date(b.startAt), tz, "H")) === hour,
                       );
@@ -572,6 +596,34 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                     })}
                   </div>
                 ))}
+                {/* Early / Late Off-Hours Row in Week View so bookings outside 08:00–22:00 are never hidden */}
+                {weekDays.some((d) =>
+                  (bookingsByDay.get(formatInTimeZone(d, tz, "yyyy-MM-dd")) ?? []).some((b) => {
+                    const h = Number(formatInTimeZone(new Date(b.startAt), tz, "H"));
+                    return h < 8 || h > 22;
+                  }),
+                ) && (
+                  <div className="grid min-h-[52px] grid-cols-[64px_repeat(7,minmax(0,1fr))] bg-subtle/25">
+                    <div className="border-r border-border-subtle px-2 py-2 text-right font-mono text-[10px] text-fg-tertiary">
+                      Off-hrs
+                    </div>
+                    {weekDays.map((d) => {
+                      const iso = formatInTimeZone(d, tz, "yyyy-MM-dd");
+                      const offHours = (bookingsByDay.get(iso) ?? []).filter((b) => {
+                        const h = Number(formatInTimeZone(new Date(b.startAt), tz, "H"));
+                        return h < 8 || h > 22;
+                      });
+                      return (
+                        <div
+                          key={`off-${iso}`}
+                          className="space-y-1 border-r border-border-subtle p-1 last:border-r-0"
+                        >
+                          {offHours.map((b) => renderBookingPill(b, true))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -592,7 +644,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
 
               <div className="grid grid-cols-7 divide-x divide-y divide-border-subtle">
                 {monthDays.map((d) => {
-                  const iso = format(d, "yyyy-MM-dd");
+                  const iso = formatInTimeZone(d, tz, "yyyy-MM-dd");
                   const isToday = iso === todayIso;
                   const inMonth = isSameMonth(d, anchorDate);
                   const dayEvents = bookingsByDay.get(iso) ?? [];
@@ -618,7 +670,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                           className={cn(
                             "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors hover:bg-subtle cursor-pointer",
                             isToday
-                              ? "bg-accent text-accent-fg"
+                              ? "bg-accent text-accent-foreground"
                               : "text-fg-primary",
                           )}
                         >

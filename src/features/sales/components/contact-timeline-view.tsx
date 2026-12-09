@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { formatInTimeZone } from "date-fns-tz";
 import {
   ArrowLeft,
   Briefcase,
@@ -76,6 +78,7 @@ export function ContactTimelineView({
   timeline,
   viewerTimezone,
 }: ContactTimelineViewProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const [filter, setFilter] = React.useState<"all" | TimelineEventItem["kind"]>(
     "all",
@@ -362,7 +365,12 @@ export function ContactTimelineView({
                               </Badge>
                             )}
                             <span className="font-mono text-[11px] text-fg-tertiary">
-                              {ev.timestamp.slice(0, 16).replace("T", " ")} UTC
+                              {formatInTimeZone(
+                                new Date(ev.timestamp),
+                                viewerTimezone,
+                                "MMM d, yyyy · h:mm a",
+                              )}{" "}
+                              ({viewerTimezone})
                             </span>
                           </div>
                           <div className="text-sm font-medium text-fg-primary">
@@ -404,6 +412,7 @@ export function ContactTimelineView({
         viewerTimezone={viewerTimezone}
         initialTab={sheetTab}
         onClose={() => setSheetBookingId(null)}
+        onMutated={() => router.refresh()}
       />
     </PageTransition>
   );

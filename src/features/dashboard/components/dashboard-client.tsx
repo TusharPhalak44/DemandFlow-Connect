@@ -170,11 +170,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone={data.showRatePct !== null && data.showRatePct >= 75 ? "positive" : "neutral"}
             footnote="completed vs no-show"
             accentTone="success"
-            sparkline={
-              data.showRatePct !== null
-                ? [0, 0, 0, 0, 0, 0, Math.round(data.showRatePct)]
-                : [0, 0, 0, 0, 0, 0, 0]
-            }
             icon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -184,7 +179,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone={data.bookingsThisWeek > 0 ? "positive" : "neutral"}
             footnote="last 7 days"
             accentTone="accent"
-            sparkline={data.weeklyBuckets.map((b) => b.count)}
+            sparkline={weeklyTotal > 0 ? data.weeklyBuckets.map((b) => b.count) : undefined}
             icon={<CalendarCheck2 className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -194,15 +189,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone="neutral"
             footnote={data.orgName}
             accentTone="live"
-            sparkline={[
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-            ]}
             icon={<Layers className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -212,11 +198,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone="neutral"
             footnote="last 30 days"
             accentTone="warning"
-            sparkline={
-              data.avgLeadTimeDays !== null
-                ? [0, 0, 0, 0, 0, 0, Number(data.avgLeadTimeDays.toFixed(1))]
-                : [0, 0, 0, 0, 0, 0, 0]
-            }
             icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
           />
         </div>

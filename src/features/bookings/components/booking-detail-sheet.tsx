@@ -609,7 +609,7 @@ export function BookingDetailSheet({
                                       className={cn(
                                         "rounded-control border px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors cursor-pointer",
                                         selected
-                                          ? "border-accent bg-accent text-accent-fg"
+                                          ? "border-accent bg-accent text-accent-foreground"
                                           : "border-border-subtle bg-surface text-fg-primary hover:border-border-strong",
                                       )}
                                     >

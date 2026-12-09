@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { AnimatedTabs } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type {
   AnalyticsMetricBucket,
@@ -33,6 +34,7 @@ export function AnalyticsDashboard({
   initialData: AnalyticsPageData;
   viewerTimezone: string;
 }) {
+  const { toast } = useToast();
   const [report, setReport] = React.useState<AnalyticsReport>(initialData.report);
   const [fromDate, setFromDate] = React.useState("");
   const [toDate, setToDate] = React.useState("");
@@ -72,12 +74,18 @@ export function AnalyticsDashboard({
         if (res.ok) {
           const data = (await res.json()) as AnalyticsPageData;
           setReport(data.report);
+        } else {
+          toast({
+            tone: "danger",
+            title: "Could not refresh analytics",
+            description: "Please retry applying your filters.",
+          });
         }
       } finally {
         setLoading(false);
       }
     },
-    [buildQueryString],
+    [buildQueryString, toast],
   );
 
   const applyRangePreset = (days: number | null) => {
@@ -166,7 +174,14 @@ export function AnalyticsDashboard({
 
       {/* Filter Controls */}
       <Card>
-        <CardContent className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-7">
+        <CardContent
+          className={cn(
+            "grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2",
+            initialData.viewerRole === "CLIENT_VIEWER"
+              ? "lg:grid-cols-6"
+              : "lg:grid-cols-7",
+          )}
+        >
           <Input
             type="date"
             aria-label="From date"
@@ -257,32 +272,32 @@ export function AnalyticsDashboard({
           label="Total Booked"
           value={String(report.summary.booked)}
           delta={`${report.summary.held} held · ${report.summary.noShow} no-show`}
+          deltaTone={report.summary.booked > 0 ? "positive" : "neutral"}
           accentTone="accent"
-          sparkline={[3, 5, 6, 8, 9, 10, Math.max(3, report.summary.booked)]}
           icon={<CalendarCheck2 className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Show Rate"
           value={`${report.summary.showRatePct}%`}
           delta={`${report.summary.cancelled} cancelled`}
+          deltaTone={report.summary.showRatePct >= 75 ? "positive" : "neutral"}
           accentTone="success"
-          sparkline={[60, 68, 72, 75, 78, 82, Math.max(10, report.summary.showRatePct)]}
           icon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Conversion Rate"
           value={`${report.summary.conversionRatePct}%`}
           delta={`${report.summary.converted} qualified / held`}
+          deltaTone={report.summary.conversionRatePct > 0 ? "positive" : "neutral"}
           accentTone="live"
-          sparkline={[35, 42, 48, 50, 54, 58, Math.max(10, report.summary.conversionRatePct)]}
           icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Avg Lead Time"
           value={`${report.summary.avgLeadTimeHours}h`}
           delta={`Median ${report.summary.medianLeadTimeHours}h`}
+          deltaTone="neutral"
           accentTone="warning"
-          sparkline={[18, 22, 24, 26, 20, 28, Math.max(4, report.summary.avgLeadTimeHours)]}
           icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
         />
       </div>
@@ -294,10 +309,16 @@ export function AnalyticsDashboard({
             <CardTitle className="text-base">Performance Breakdown</CardTitle>
             <AnimatedTabs
               layoutGroupId="analytics-breakdown-tabs"
-              value={tab}
+              value={
+                initialData.viewerRole === "CLIENT_VIEWER" && tab === "client"
+                  ? "campaign"
+                  : tab
+              }
               onChange={(v) => setTab(v as typeof tab)}
               items={[
-                { value: "client", label: "By Client", count: report.byClient.length },
+                ...(initialData.viewerRole !== "CLIENT_VIEWER"
+                  ? [{ value: "client", label: "By Client", count: report.byClient.length }]
+                  : []),
                 { value: "campaign", label: "By Campaign", count: report.byCampaign.length },
                 { value: "rep", label: "By Rep", count: report.byRep.length },
                 { value: "agent", label: "By Agent", count: report.byAgent.length },
@@ -398,7 +419,7 @@ export function AnalyticsDashboard({
                         count === 0
                           ? "border-border-subtle bg-subtle/20 text-fg-tertiary/40"
                           : ratio >= 0.7
-                            ? "border-accent bg-accent text-accent-fg font-semibold"
+                            ? "border-accent bg-accent text-accent-foreground font-semibold"
                             : ratio >= 0.35
                               ? "border-accent/50 bg-accent-soft text-fg-primary font-medium"
                               : "border-live-border bg-live-soft text-live",
