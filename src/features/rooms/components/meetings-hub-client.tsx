@@ -102,7 +102,7 @@ export function MeetingsHubClient({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
           {canViewRecordings && b.recordingsCount > 0 && (
             <Badge variant="accent" className="gap-1 text-[10px]">
               <Film className="h-3 w-3" strokeWidth={1.5} />
