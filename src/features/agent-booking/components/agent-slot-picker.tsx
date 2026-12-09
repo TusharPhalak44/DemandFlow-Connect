@@ -144,11 +144,12 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const [customAnswers, setCustomAnswers] = React.useState<Record<string, string | boolean>>({});
   const [duplicateWarning, setDuplicateWarning] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
-  const { campaign, reps, days, revokedRepNames } = deskData;
+  const { campaign, reps, days, revokedRepNames, intakeFields = [] } = deskData;
   const repById = React.useMemo(() => {
     const map = new Map(reps.map((r) => [r.id, r]));
     return map;
@@ -283,6 +284,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
             prospectEmail: email,
             phone,
             notes,
+            intakeAnswers: customAnswers,
             prospectTimezone: viewerTimezone,
             allowDuplicate,
           }),
@@ -742,15 +744,26 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-fg-tertiary">Room</span>
-                        <span className="inline-flex items-center gap-1 font-mono text-live">
+                        <Link
+                          href={`/room/${bookedConfirmation.bookingId}`}
+                          className="inline-flex items-center gap-1 font-mono text-live hover:underline"
+                        >
                           <Video className="h-3 w-3" strokeWidth={1.5} />
-                          /m/{bookedConfirmation.roomSlug}
-                        </span>
+                          Join video room
+                        </Link>
                       </div>
                     </div>
 
                     <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                      <Button asChild size="sm" className="flex-1 gap-1.5">
+                        <Link href={`/room/${bookedConfirmation.bookingId}`}>
+                          <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Open meeting room
+                        </Link>
+                      </Button>
                       <Button
+                        variant="secondary"
+                        size="sm"
                         className="flex-1"
                         onClick={() => {
                           setBookedConfirmation(null);
@@ -760,12 +773,13 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                           setEmail("");
                           setPhone("");
                           setNotes("");
+                          setCustomAnswers({});
                         }}
                       >
                         Book another slot
                       </Button>
-                      <Button asChild variant="secondary" className="flex-1">
-                        <Link href="/">Back to dashboard</Link>
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href="/">Dashboard</Link>
                       </Button>
                     </div>
                   </Card>
@@ -907,6 +921,110 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                           />
                         </div>
                       </div>
+
+                      {intakeFields.length > 0 && (
+                        <div className="space-y-3 border-t border-border-subtle pt-3">
+                          <div className="text-[11px] font-semibold tracking-wider text-fg-tertiary uppercase">
+                            Campaign qualification fields
+                          </div>
+                          {intakeFields.map((field) => {
+                            const fieldId = `agent-custom-${field.id}`;
+                            const rawVal = customAnswers[field.label];
+                            return (
+                              <div key={field.id}>
+                                {field.type === "CHECKBOX" ? (
+                                  <label
+                                    htmlFor={fieldId}
+                                    className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer"
+                                  >
+                                    <input
+                                      id={fieldId}
+                                      type="checkbox"
+                                      required={field.required}
+                                      checked={Boolean(rawVal)}
+                                      onChange={(e) =>
+                                        setCustomAnswers((prev) => ({
+                                          ...prev,
+                                          [field.label]: e.target.checked,
+                                        }))
+                                      }
+                                      className="h-4 w-4 rounded border-border-default accent-accent"
+                                    />
+                                    <span>
+                                      {field.label}
+                                      {field.required ? " *" : ""}
+                                    </span>
+                                  </label>
+                                ) : (
+                                  <>
+                                    <label
+                                      htmlFor={fieldId}
+                                      className="mb-1.5 block text-xs font-medium text-fg-secondary"
+                                    >
+                                      {field.label}
+                                      {field.required ? " *" : ""}
+                                    </label>
+                                    {field.type === "SELECT" && field.options.length > 0 ? (
+                                      <select
+                                        id={fieldId}
+                                        required={field.required}
+                                        value={typeof rawVal === "string" ? rawVal : ""}
+                                        onChange={(e) =>
+                                          setCustomAnswers((prev) => ({
+                                            ...prev,
+                                            [field.label]: e.target.value,
+                                          }))
+                                        }
+                                        className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none"
+                                      >
+                                        <option value="">Select an option…</option>
+                                        {field.options.map((opt) => (
+                                          <option key={opt} value={opt}>
+                                            {opt}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    ) : field.type === "TEXTAREA" ? (
+                                      <textarea
+                                        id={fieldId}
+                                        rows={2}
+                                        required={field.required}
+                                        value={typeof rawVal === "string" ? rawVal : ""}
+                                        onChange={(e) =>
+                                          setCustomAnswers((prev) => ({
+                                            ...prev,
+                                            [field.label]: e.target.value,
+                                          }))
+                                        }
+                                        className="w-full resize-none rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none"
+                                      />
+                                    ) : (
+                                      <Input
+                                        id={fieldId}
+                                        type={
+                                          field.type === "EMAIL"
+                                            ? "email"
+                                            : field.type === "PHONE"
+                                              ? "tel"
+                                              : "text"
+                                        }
+                                        required={field.required}
+                                        value={typeof rawVal === "string" ? rawVal : ""}
+                                        onChange={(e) =>
+                                          setCustomAnswers((prev) => ({
+                                            ...prev,
+                                            [field.label]: e.target.value,
+                                          }))
+                                        }
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
 
                       <div>
                         <label
