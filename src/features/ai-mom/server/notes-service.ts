@@ -1,4 +1,4 @@
-import { MomTemplateType, type Prisma } from "@prisma/client";
+import { CampaignMemberRole, MomTemplateType, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getPrisma } from "@/lib/db";
 import {
@@ -6,6 +6,11 @@ import {
   requireRole,
   type SessionLike,
 } from "@/features/auth/server/permissions";
+import {
+  assertActorCanAccessBooking,
+  assertActorCanReadMom,
+  buildRoleBookingWhere,
+} from "@/features/auth/server/rbac-scope";
 import type { AppRole } from "@/features/auth/lib/roles";
 
 const ALL_AUTHENTICATED_ROLES: readonly AppRole[] = [
@@ -152,19 +157,38 @@ async function loadAuthorizedBookingForNotes(
     throw new NotesServiceError(404, "Booking not found.");
   }
 
-  if (actor.role === "CAMPAIGN_MANAGER") {
-    const isManagerClient = booking.campaign?.client.managerId === actor.id;
-    const isHost = booking.hostUserId === actor.id;
-    if (!isManagerClient && !isHost) {
-      throw new AuthError(403, "You do not have access to this client's booking.");
-    }
-  } else if (actor.role === "REP" || actor.role === "AGENT") {
-    const isInvolved =
-      booking.hostUserId === actor.id || booking.bookedByUserId === actor.id;
-    if (!isInvolved) {
-      throw new AuthError(403, "You can only view notes for your own meetings.");
-    }
+  let assignedClientId: string | null = null;
+  let agentCampaignIds: string[] = [];
+
+  if (actor.role === "CLIENT_VIEWER") {
+    const u = await prisma.user.findUnique({
+      where: { id: actor.id },
+      select: { clientId: true },
+    });
+    assignedClientId = u?.clientId ?? null;
+  } else if (actor.role === "AGENT") {
+    const memberships = await prisma.campaignMember.findMany({
+      where: {
+        orgId: actor.orgId,
+        userId: actor.id,
+        memberRole: CampaignMemberRole.AGENT,
+      },
+      select: { campaignId: true },
+    });
+    agentCampaignIds = memberships.map((m) => m.campaignId);
   }
+
+  assertActorCanAccessBooking(
+    { actor, assignedClientId, agentCampaignIds },
+    {
+      orgId: booking.orgId,
+      hostUserId: booking.hostUserId,
+      bookedByUserId: booking.bookedByUserId,
+      campaignId: booking.campaignId,
+      clientId: booking.campaign?.client.id ?? null,
+      clientManagerId: booking.campaign?.client.managerId ?? null,
+    },
+  );
 
   return { actor, booking };
 }
@@ -199,11 +223,12 @@ export async function getBookingNotesBundle(
   session: SessionLike | null,
   bookingId: string,
 ) {
-  const { booking } = await loadAuthorizedBookingForNotes(
+  const { actor, booking } = await loadAuthorizedBookingForNotes(
     session,
     bookingId,
     false,
   );
+  const isClientViewer = actor.role === "CLIENT_VIEWER";
 
   const totalCostUsd = Number(
     booking.aiUsageLogs
@@ -221,6 +246,10 @@ export async function getBookingNotesBundle(
 
   const latestRec = booking.recordings[0] ?? null;
   const latestJob = booking.aiProcessingJobs[0] ?? null;
+  const visibleMom =
+    booking.mom && (!isClientViewer || Boolean(booking.mom.approvedAt))
+      ? booking.mom
+      : null;
 
   return {
     bookingId: booking.id,
@@ -229,80 +258,97 @@ export async function getBookingNotesBundle(
     piiRedactionEnabled: booking.organization.piiRedactionEnabled,
     dataRetentionDays: booking.organization.dataRetentionDays,
     templatePreset: booking.campaign?.momTemplateType ?? "DISCOVERY",
-    recording: latestRec
+    recording:
+      !isClientViewer && latestRec
+        ? {
+            id: latestRec.id,
+            status: latestRec.status,
+            storageProvider: latestRec.storageProvider,
+            mimeType: latestRec.mimeType,
+            durationSec: latestRec.durationSec,
+            transcriptStatus: latestRec.transcriptStatus,
+            downloadUrl: `/api/recordings/${latestRec.id}/download`,
+          }
+        : null,
+    latestJob:
+      !isClientViewer && latestJob
+        ? {
+            id: latestJob.id,
+            status: latestJob.status,
+            attempts: latestJob.attempts,
+            maxAttempts: latestJob.maxAttempts,
+            lastError: latestJob.lastError,
+            updatedAt: latestJob.updatedAt.toISOString(),
+          }
+        : null,
+    transcript:
+      !isClientViewer && booking.transcript
+        ? {
+            id: booking.transcript.id,
+            language: booking.transcript.language,
+            provider: booking.transcript.provider,
+            piiRedacted: booking.transcript.piiRedacted,
+            speakerMap: booking.transcript.speakerMap as Record<string, string>,
+            segments: serializeSegments(booking.transcript.segments),
+            fullText: booking.transcript.fullText,
+            durationSec: booking.transcript.durationSec,
+            updatedAt: booking.transcript.updatedAt.toISOString(),
+          }
+        : null,
+    mom: visibleMom
       ? {
-          id: latestRec.id,
-          status: latestRec.status,
-          storageProvider: latestRec.storageProvider,
-          mimeType: latestRec.mimeType,
-          durationSec: latestRec.durationSec,
-          transcriptStatus: latestRec.transcriptStatus,
-          downloadUrl: `/api/recordings/${latestRec.id}/download`,
+          id: visibleMom.id,
+          provider: visibleMom.provider,
+          model: visibleMom.model,
+          templateUsed: visibleMom.templateUsed,
+          summary: visibleMom.summary,
+          keyPoints: serializeStringArray(visibleMom.keyPoints),
+          decisions: serializeStringArray(visibleMom.decisions),
+          objections: isClientViewer
+            ? []
+            : serializeStringArray(visibleMom.objections),
+          nextSteps: serializeStringArray(visibleMom.nextSteps),
+          salesSignals: isClientViewer
+            ? {
+                budget: "Internal",
+                timeline: "Internal",
+                decisionMaker: "Internal",
+                sentiment: "NEUTRAL" as const,
+              }
+            : serializeSalesSignals(visibleMom.salesSignals),
+          approvedAt: visibleMom.approvedAt?.toISOString() ?? null,
+          emailedAt: visibleMom.emailedAt?.toISOString() ?? null,
+          updatedAt: visibleMom.updatedAt.toISOString(),
         }
       : null,
-    latestJob: latestJob
-      ? {
-          id: latestJob.id,
-          status: latestJob.status,
-          attempts: latestJob.attempts,
-          maxAttempts: latestJob.maxAttempts,
-          lastError: latestJob.lastError,
-          updatedAt: latestJob.updatedAt.toISOString(),
-        }
-      : null,
-    transcript: booking.transcript
-      ? {
-          id: booking.transcript.id,
-          language: booking.transcript.language,
-          provider: booking.transcript.provider,
-          piiRedacted: booking.transcript.piiRedacted,
-          speakerMap: booking.transcript.speakerMap as Record<string, string>,
-          segments: serializeSegments(booking.transcript.segments),
-          fullText: booking.transcript.fullText,
-          durationSec: booking.transcript.durationSec,
-          updatedAt: booking.transcript.updatedAt.toISOString(),
-        }
-      : null,
-    mom: booking.mom
-      ? {
-          id: booking.mom.id,
-          provider: booking.mom.provider,
-          model: booking.mom.model,
-          templateUsed: booking.mom.templateUsed,
-          summary: booking.mom.summary,
-          keyPoints: serializeStringArray(booking.mom.keyPoints),
-          decisions: serializeStringArray(booking.mom.decisions),
-          objections: serializeStringArray(booking.mom.objections),
-          nextSteps: serializeStringArray(booking.mom.nextSteps),
-          salesSignals: serializeSalesSignals(booking.mom.salesSignals),
-          approvedAt: booking.mom.approvedAt?.toISOString() ?? null,
-          emailedAt: booking.mom.emailedAt?.toISOString() ?? null,
-          updatedAt: booking.mom.updatedAt.toISOString(),
-        }
-      : null,
-    actionItems: booking.actionItems.map((item) => ({
-      id: item.id,
-      title: item.title,
-      ownerName: item.ownerName,
-      dueDate: item.dueDate ? item.dueDate.toISOString().slice(0, 10) : null,
-      completed: item.completed,
-      completedAt: item.completedAt?.toISOString() ?? null,
-    })),
-    usage: {
-      totalCostUsd,
-      totalAudioSec,
-      totalTokens,
-      logs: booking.aiUsageLogs.map((log) => ({
-        id: log.id,
-        provider: log.provider,
-        operation: log.operation,
-        audioSeconds: log.audioSeconds,
-        inputTokens: log.inputTokens,
-        outputTokens: log.outputTokens,
-        estimatedCostUsd: log.estimatedCostUsd,
-        createdAt: log.createdAt.toISOString(),
-      })),
-    },
+    actionItems:
+      isClientViewer && !visibleMom
+        ? []
+        : booking.actionItems.map((item) => ({
+            id: item.id,
+            title: item.title,
+            ownerName: item.ownerName,
+            dueDate: item.dueDate ? item.dueDate.toISOString().slice(0, 10) : null,
+            completed: item.completed,
+            completedAt: item.completedAt?.toISOString() ?? null,
+          })),
+    usage: isClientViewer
+      ? { totalCostUsd: 0, totalAudioSec: 0, totalTokens: 0, logs: [] }
+      : {
+          totalCostUsd,
+          totalAudioSec,
+          totalTokens,
+          logs: booking.aiUsageLogs.map((log) => ({
+            id: log.id,
+            provider: log.provider,
+            operation: log.operation,
+            audioSeconds: log.audioSeconds,
+            inputTokens: log.inputTokens,
+            outputTokens: log.outputTokens,
+            estimatedCostUsd: log.estimatedCostUsd,
+            createdAt: log.createdAt.toISOString(),
+          })),
+        },
   };
 }
 
@@ -540,7 +586,7 @@ export async function buildMomExportDocumentForActor(
   session: SessionLike | null,
   bookingId: string,
 ): Promise<MomExportDocument> {
-  const { booking } = await loadAuthorizedBookingForNotes(
+  const { actor, booking } = await loadAuthorizedBookingForNotes(
     session,
     bookingId,
     false,
@@ -548,6 +594,8 @@ export async function buildMomExportDocumentForActor(
   if (!booking.mom) {
     throw new NotesServiceError(404, "No Minutes of Meeting generated for this booking yet.");
   }
+  assertActorCanReadMom(actor.role, booking.mom.approvedAt);
+  const isClientViewer = actor.role === "CLIENT_VIEWER";
 
   const tz = booking.host.timezone || booking.organization.defaultTimezone;
   const fmt = formatRecipientMeetingTime(booking.startAt, booking.endAt, tz);
@@ -567,9 +615,18 @@ export async function buildMomExportDocumentForActor(
     summary: booking.mom.summary,
     keyPoints: serializeStringArray(booking.mom.keyPoints),
     decisions: serializeStringArray(booking.mom.decisions),
-    objections: serializeStringArray(booking.mom.objections),
+    objections: isClientViewer
+      ? []
+      : serializeStringArray(booking.mom.objections),
     nextSteps: serializeStringArray(booking.mom.nextSteps),
-    salesSignals: serializeSalesSignals(booking.mom.salesSignals),
+    salesSignals: isClientViewer
+      ? {
+          budget: "Internal",
+          timeline: "Internal",
+          decisionMaker: "Internal",
+          sentiment: "NEUTRAL",
+        }
+      : serializeSalesSignals(booking.mom.salesSignals),
     actionItems: booking.actionItems.map((item) => ({
       title: item.title,
       ownerName: item.ownerName,
@@ -904,21 +961,42 @@ export async function listOrgActionItemsForActor(session: SessionLike | null) {
   const actor = requireRole(session, ALL_AUTHENTICATED_ROLES);
   const prisma = getPrisma();
 
+  let assignedClientId: string | null = null;
+  let agentCampaignIds: string[] = [];
+
+  if (actor.role === "CLIENT_VIEWER") {
+    const u = await prisma.user.findUnique({
+      where: { id: actor.id },
+      select: { clientId: true },
+    });
+    assignedClientId = u?.clientId ?? null;
+  } else if (actor.role === "AGENT") {
+    const memberships = await prisma.campaignMember.findMany({
+      where: {
+        orgId: actor.orgId,
+        userId: actor.id,
+        memberRole: CampaignMemberRole.AGENT,
+      },
+      select: { campaignId: true },
+    });
+    agentCampaignIds = memberships.map((m) => m.campaignId);
+  }
+
+  const baseScope = buildRoleBookingWhere({
+    actor,
+    assignedClientId,
+    agentCampaignIds,
+  });
+
   const bookingScope: Prisma.BookingWhereInput =
-    actor.role === "ADMIN" || actor.role === "CLIENT_VIEWER"
-      ? { orgId: actor.orgId }
-      : actor.role === "CAMPAIGN_MANAGER"
-        ? {
-            orgId: actor.orgId,
-            OR: [
-              { hostUserId: actor.id },
-              { campaign: { client: { managerId: actor.id } } },
-            ],
-          }
-        : {
-            orgId: actor.orgId,
-            OR: [{ hostUserId: actor.id }, { bookedByUserId: actor.id }],
-          };
+    actor.role === "CLIENT_VIEWER"
+      ? {
+          AND: [
+            baseScope,
+            { mom: { approvedAt: { not: null } } },
+          ],
+        }
+      : baseScope;
 
   const items = await prisma.bookingActionItem.findMany({
     where: {

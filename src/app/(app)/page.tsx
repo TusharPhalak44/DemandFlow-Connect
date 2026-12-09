@@ -1,7 +1,14 @@
 import { redirect } from "next/navigation";
 import { formatInTimeZone } from "date-fns-tz";
+import { CampaignMemberRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/db";
+import { requireRole } from "@/features/auth/server/permissions";
+import {
+  buildRoleBookingWhere,
+  buildRoleCampaignWhere,
+  buildRoleClientWhere,
+} from "@/features/auth/server/rbac-scope";
 import type { CampaignColorId } from "@/lib/tokens";
 import {
   DashboardClient,
@@ -20,12 +27,37 @@ export default async function HomeDashboardPage() {
     redirect("/signin");
   }
 
+  // Client viewers land directly in their strictly isolated Client Portal
+  if (session.user.role === "CLIENT_VIEWER") {
+    redirect("/portal");
+  }
+
+  const actor = requireRole(session, [
+    "ADMIN",
+    "CAMPAIGN_MANAGER",
+    "REP",
+    "AGENT",
+  ]);
   const prisma = getPrisma();
-  const orgId = session.user.orgId;
+  const orgId = actor.orgId;
   const now = new Date();
   const startOfWindow = new Date(now.getTime() - 2 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  let agentCampaignIds: string[] = [];
+  if (actor.role === "AGENT") {
+    const memberships = await prisma.campaignMember.findMany({
+      where: { orgId, userId: actor.id, memberRole: CampaignMemberRole.AGENT },
+      select: { campaignId: true },
+    });
+    agentCampaignIds = memberships.map((m) => m.campaignId);
+  }
+
+  const scopeCtx = { actor, agentCampaignIds };
+  const bookingScope = buildRoleBookingWhere(scopeCtx);
+  const clientScope = buildRoleClientWhere(scopeCtx);
+  const campaignScope = buildRoleCampaignWhere(scopeCtx);
 
   const [
     org,
@@ -36,80 +68,75 @@ export default async function HomeDashboardPage() {
     upcomingBookings,
     recentBookings,
     pendingMoms,
+    pendingMomsTotalCount,
     overdueActions,
   ] = await Promise.all([
-    orgId
-      ? prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } })
-      : null,
+    prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
     prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: actor.id },
       select: { name: true, username: true, timezone: true },
     }),
-    orgId ? prisma.client.count({ where: { orgId, archivedAt: null } }) : 0,
-    orgId
-      ? prisma.campaign.count({ where: { orgId, archivedAt: null, status: "LIVE" } })
-      : 0,
-    orgId
-      ? prisma.booking.count({ where: { orgId, status: "IN_PROGRESS" } })
-      : 0,
-    orgId
-      ? prisma.booking.findMany({
-          where: {
-            orgId,
+    prisma.client.count({ where: clientScope }),
+    prisma.campaign.count({ where: { AND: [campaignScope, { status: "LIVE" }] } }),
+    prisma.booking.count({ where: { AND: [bookingScope, { status: "IN_PROGRESS" }] } }),
+    prisma.booking.findMany({
+      where: {
+        AND: [
+          bookingScope,
+          {
             status: { in: ["CONFIRMED", "IN_PROGRESS"] },
             endAt: { gte: startOfWindow },
           },
-          orderBy: { startAt: "asc" },
-          take: 6,
+        ],
+      },
+      orderBy: { startAt: "asc" },
+      take: 6,
+      include: {
+        contact: { select: { name: true, company: true } },
+        host: { select: { name: true, email: true, avatarColor: true } },
+        campaign: { select: { code: true, name: true, colorId: true } },
+        meetingType: { select: { name: true, colorId: true, durationMin: true } },
+      },
+    }),
+    prisma.booking.findMany({
+      where: { AND: [bookingScope, { createdAt: { gte: thirtyDaysAgo } }] },
+      select: { status: true, createdAt: true, startAt: true },
+    }),
+    prisma.meetingMom.findMany({
+      where: { orgId, approvedAt: null, booking: bookingScope },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      include: {
+        booking: {
           include: {
             contact: { select: { name: true, company: true } },
-            host: { select: { name: true, email: true, avatarColor: true } },
             campaign: { select: { code: true, name: true, colorId: true } },
-            meetingType: { select: { name: true, colorId: true, durationMin: true } },
+            meetingType: { select: { name: true, colorId: true } },
+            actionItems: { select: { id: true } },
           },
-        })
-      : [],
-    orgId
-      ? prisma.booking.findMany({
-          where: { orgId, createdAt: { gte: thirtyDaysAgo } },
-          select: { status: true, createdAt: true, startAt: true },
-        })
-      : [],
-    orgId
-      ? prisma.meetingMom.findMany({
-          where: { orgId, approvedAt: null },
-          orderBy: { createdAt: "desc" },
-          take: 4,
+        },
+      },
+    }),
+    prisma.meetingMom.count({
+      where: { orgId, approvedAt: null, booking: bookingScope },
+    }),
+    prisma.bookingActionItem.findMany({
+      where: {
+        orgId,
+        completed: false,
+        dueDate: { lt: now },
+        booking: bookingScope,
+      },
+      orderBy: { dueDate: "asc" },
+      take: 5,
+      include: {
+        booking: {
           include: {
-            booking: {
-              include: {
-                contact: { select: { name: true, company: true } },
-                campaign: { select: { code: true, name: true, colorId: true } },
-                meetingType: { select: { name: true, colorId: true } },
-                actionItems: { select: { id: true } },
-              },
-            },
+            contact: { select: { name: true, company: true } },
           },
-        })
-      : [],
-    orgId
-      ? prisma.bookingActionItem.findMany({
-          where: {
-            orgId,
-            completed: false,
-            dueDate: { lt: now },
-          },
-          orderBy: { dueDate: "asc" },
-          take: 5,
-          include: {
-            booking: {
-              include: {
-                contact: { select: { name: true, company: true } },
-              },
-            },
-          },
-        })
-      : [],
+        },
+      },
+    }),
   ]);
 
   const tz = dbUser?.timezone || "Asia/Kolkata";
@@ -136,7 +163,6 @@ export default async function HomeDashboardPage() {
     (b) => b.status !== "CANCELLED" && b.createdAt >= sevenDaysAgo,
   ).length;
 
-  // Build 7-day booking buckets in user timezone
   const weeklyBuckets = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getTime() - (6 - i) * 24 * 60 * 60 * 1000);
     const key = formatInTimeZone(d, tz, "yyyy-MM-dd");
@@ -163,7 +189,7 @@ export default async function HomeDashboardPage() {
     bookingsThisWeek,
     showRatePct,
     avgLeadTimeDays,
-    pendingMomsCount: pendingMoms.length,
+    pendingMomsCount: pendingMomsTotalCount,
     publicPageHref: dbUser?.username
       ? `/meet/${dbUser.username}`
       : "/settings/meeting-types",

@@ -404,8 +404,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle>MoMs awaiting approval</CardTitle>
-                  <Badge variant={data.pendingMoms.length > 0 ? "warning" : "success"}>
-                    {data.pendingMoms.length} pending
+                  <Badge variant={data.pendingMomsCount > 0 ? "warning" : "success"}>
+                    {data.pendingMomsCount} pending
                   </Badge>
                 </div>
                 <CardDescription>AI-drafted minutes linked to meeting recordings</CardDescription>
@@ -449,7 +449,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                         </div>
                       </div>
                       <Button asChild size="sm" variant="secondary" className="h-8 text-xs">
-                        <Link href="/meetings">Review</Link>
+                        <Link href={`/meetings?bookingId=${mom.bookingId}`}>Review</Link>
                       </Button>
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs text-fg-secondary">{mom.summary}</p>
@@ -495,9 +495,10 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                 </div>
               ) : (
                 data.overdueFollowUps.map((item) => (
-                  <div
+                  <Link
                     key={item.id}
-                    className="flex items-start justify-between gap-3 rounded-control border border-border-subtle bg-muted/40 p-3"
+                    href={`/meetings?bookingId=${item.bookingId}`}
+                    className="flex items-start justify-between gap-3 rounded-control border border-border-subtle bg-muted/40 p-3 transition-colors hover:border-border-default hover:bg-subtle/50"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-fg-primary">{item.title}</p>
@@ -510,7 +511,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                     <Badge variant="danger" className="shrink-0 font-mono text-[10px]">
                       {item.dueLabel}
                     </Badge>
-                  </div>
+                  </Link>
                 ))
               )}
             </CardContent>
