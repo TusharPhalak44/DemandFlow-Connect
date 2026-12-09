@@ -41,6 +41,15 @@ export interface ShellUser {
   avatarColor: CampaignColorId;
 }
 
+export interface ShellStats {
+  orgName: string;
+  clientCount: number;
+  campaignCount: number;
+  liveMeetingsCount: number;
+  publicBookingHref: string;
+  agentBookingHref: string;
+}
+
 interface NavItem {
   label: string;
   href: string;
@@ -50,39 +59,15 @@ interface NavItem {
   shortcut?: string;
 }
 
-const PRIMARY_NAV: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard, shortcut: "G D" },
-  { label: "Agent Desk", href: "/agent", icon: Headphones, shortcut: "G A" },
-  { label: "Sales Portal", href: "/sales", icon: Briefcase, shortcut: "G S" },
-  { label: "Clients", href: "/clients", icon: Building2, badge: "5", shortcut: "G L" },
-  { label: "Campaigns", href: "/campaigns", icon: Megaphone, badge: "4", shortcut: "G P" },
-  { label: "Calendar", href: "/calendar", icon: Calendar, shortcut: "G C" },
-  { label: "Meetings", href: "/meetings", icon: Video, live: true, shortcut: "G M" },
-  { label: "Follow-ups", href: "/follow-ups", icon: CheckSquare, shortcut: "G F" },
-  { label: "Reports", href: "/reports", icon: BarChart3, shortcut: "G R" },
-];
-
 const CLIENT_VIEWER_NAV: NavItem[] = [
   { label: "Client Portal", href: "/portal", icon: Shield },
   { label: "Reports", href: "/reports", icon: BarChart3 },
   { label: "Calendar", href: "/calendar", icon: Calendar },
 ];
 
-const SURFACE_NAV: NavItem[] = [
-  { label: "Client Portal", href: "/portal", icon: Shield },
-  { label: "Agent Slot Picker", href: "/book/1010-02-x7k2p", icon: CalendarClock },
-  { label: "Meeting Types", href: "/settings/meeting-types", icon: Globe },
-  { label: "Public Booking", href: "/meet/arjun-mehta", icon: Globe },
-];
-
 const SYSTEM_NAV: NavItem[] = [
   { label: "Design System", href: "/design-system", icon: Palette },
   { label: "Settings", href: "/settings", icon: Settings },
-];
-
-const WORKSPACES = [
-  { id: "ws-taraj", name: "TaRaj Global", plan: "Command · 5 clients", code: "TRJ" },
-  { id: "ws-pilot", name: "DemandFlow Pilot", plan: "Staging · Sandbox", code: "DFP" },
 ];
 
 export interface SidebarProps {
@@ -91,6 +76,7 @@ export interface SidebarProps {
   onNavigate?: () => void;
   mobile?: boolean;
   user?: ShellUser | null;
+  stats?: ShellStats;
 }
 
 export function Sidebar({
@@ -99,12 +85,55 @@ export function Sidebar({
   onNavigate,
   mobile = false,
   user,
+  stats,
 }: SidebarProps) {
   const pathname = usePathname();
-  const [workspaceId, setWorkspaceId] = React.useState(WORKSPACES[0]!.id);
   const [wsOpen, setWsOpen] = React.useState(false);
 
-  const currentWs = WORKSPACES.find((w) => w.id === workspaceId) ?? WORKSPACES[0]!;
+  const orgName = stats?.orgName ?? "TaRaj Global";
+  const clientCount = stats?.clientCount ?? 0;
+  const campaignCount = stats?.campaignCount ?? 0;
+  const liveMeetingsCount = stats?.liveMeetingsCount ?? 0;
+  const publicBookingHref = stats?.publicBookingHref ?? "/settings/meeting-types";
+  const agentBookingHref = stats?.agentBookingHref ?? "/agent";
+
+  const primaryNav: NavItem[] = [
+    { label: "Dashboard", href: "/", icon: LayoutDashboard, shortcut: "G D" },
+    { label: "Agent Desk", href: "/agent", icon: Headphones, shortcut: "G A" },
+    { label: "Sales Portal", href: "/sales", icon: Briefcase, shortcut: "G S" },
+    {
+      label: "Clients",
+      href: "/clients",
+      icon: Building2,
+      badge: clientCount > 0 ? String(clientCount) : undefined,
+      shortcut: "G L",
+    },
+    {
+      label: "Campaigns",
+      href: "/campaigns",
+      icon: Megaphone,
+      badge: campaignCount > 0 ? String(campaignCount) : undefined,
+      shortcut: "G P",
+    },
+    { label: "Calendar", href: "/calendar", icon: Calendar, shortcut: "G C" },
+    {
+      label: "Meetings",
+      href: "/meetings",
+      icon: Video,
+      live: liveMeetingsCount > 0,
+      shortcut: "G M",
+    },
+    { label: "Follow-ups", href: "/follow-ups", icon: CheckSquare, shortcut: "G F" },
+    { label: "Reports", href: "/reports", icon: BarChart3, shortcut: "G R" },
+  ];
+
+  const surfaceNav: NavItem[] = [
+    { label: "Client Portal", href: "/portal", icon: Shield },
+    { label: "Agent Slot Picker", href: agentBookingHref, icon: CalendarClock },
+    { label: "Meeting Types", href: "/settings/meeting-types", icon: Globe },
+    { label: "Public Booking", href: publicBookingHref, icon: Globe },
+  ];
+
   const isCompact = collapsed && !mobile;
 
   const renderLink = (item: NavItem) => {
@@ -197,7 +226,7 @@ export function Sidebar({
                 <>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-semibold tracking-[-0.015em] text-fg-primary">
-                      {currentWs.name}
+                      {orgName}
                     </div>
                     <div className="truncate text-[11px] text-fg-tertiary">
                       DemandFlow Connect
@@ -216,32 +245,24 @@ export function Sidebar({
               className="surface-glass z-50 w-60 rounded-card border border-border-default p-1.5"
             >
               <div className="px-2 py-1.5 text-[11px] font-medium text-fg-tertiary">
-                Workspaces
+                Workspace
               </div>
-              {WORKSPACES.map((ws) => {
-                const selected = ws.id === workspaceId;
-                return (
-                  <button
-                    key={ws.id}
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceId(ws.id);
-                      setWsOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-subtle cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium text-fg-primary">
-                        {ws.name}
-                      </div>
-                      <div className="truncate text-[11px] text-fg-tertiary">
-                        {ws.plan}
-                      </div>
-                    </div>
-                    {selected && <Check className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />}
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => setWsOpen(false)}
+                className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-subtle cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-medium text-fg-primary">
+                    {orgName}
+                  </div>
+                  <div className="truncate text-[11px] text-fg-tertiary">
+                    {clientCount} {clientCount === 1 ? "client" : "clients"} · {campaignCount} active{" "}
+                    {campaignCount === 1 ? "campaign" : "campaigns"}
+                  </div>
+                </div>
+                <Check className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+              </button>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -266,7 +287,7 @@ export function Sidebar({
                   Operations
                 </div>
               )}
-              {PRIMARY_NAV.map(renderLink)}
+              {primaryNav.map(renderLink)}
             </div>
 
             <div className="space-y-0.5">
@@ -275,7 +296,7 @@ export function Sidebar({
                   Booking &amp; Portals
                 </div>
               )}
-              {SURFACE_NAV.map(renderLink)}
+              {surfaceNav.map(renderLink)}
             </div>
 
             <div className="space-y-0.5">

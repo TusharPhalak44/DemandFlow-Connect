@@ -1,266 +1,214 @@
-"use client";
-
-import * as React from "react";
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { formatInTimeZone } from "date-fns-tz";
+import { auth } from "@/auth";
+import { getPrisma } from "@/lib/db";
+import type { CampaignColorId } from "@/lib/tokens";
 import {
-  Activity,
-  CalendarCheck2,
-  CalendarClock,
-  Clock,
-  Globe,
-  Layers,
-  RefreshCw,
-  SlidersHorizontal,
-} from "lucide-react";
-import { PageTransition } from "@/components/motion/primitives";
-import { KpiCard } from "@/components/ui/kpi-card";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { KpiCardSkeleton, Skeleton, TimelineSkeleton } from "@/components/ui/skeleton";
-import { Sheet } from "@/components/ui/sheet";
-import { MeetingsTimeline } from "@/features/dashboard/components/meetings-timeline";
-import { CampaignStackedBar } from "@/features/dashboard/components/campaign-stacked-bar";
-import { PendingMoMsCard } from "@/features/dashboard/components/pending-moms-card";
-import { OverdueFollowUpsCard } from "@/features/dashboard/components/overdue-followups-card";
-import { cn } from "@/lib/utils";
+  DashboardClient,
+  type DashboardData,
+} from "@/features/dashboard/components/dashboard-client";
 
-type DashboardViewState = "live" | "loading" | "empty" | "error";
+export const dynamic = "force-dynamic";
 
-const IS_DEV = process.env.NODE_ENV !== "production";
+function clampColor(val: number | null | undefined): CampaignColorId {
+  return (((Math.abs((val ?? 1) - 1) % 12) + 1) as CampaignColorId);
+}
 
-export default function HomeDashboardPage() {
-  const [viewState, setViewState] = React.useState<DashboardViewState>("live");
-  const [devDrawerOpen, setDevDrawerOpen] = React.useState(false);
+export default async function HomeDashboardPage() {
+  const session = await auth();
+  if (!session?.user) {
+    redirect("/signin");
+  }
 
-  return (
-    <PageTransition className="pb-12">
-      {/* Atmospheric Hero Header */}
-      <section className="hero-glow border-b border-border-subtle px-4 py-6 lg:px-8 lg:py-7">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-fg-tertiary">
-              <span className="font-mono uppercase tracking-wider">Command Desk</span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">Mon, Dec 7, 2026</span>
-              <span>·</span>
-              <span className="text-fg-secondary">4 live client campaigns</span>
-            </div>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary sm:text-[26px]">
-              Good evening, Tushar
-            </h1>
-            <p className="mt-1 text-sm text-fg-secondary">
-              One call is live right now, 3 MoMs await host sign-off, and your team is tracking at{" "}
-              <span className="font-mono font-medium text-fg-primary tabular-nums">84.2%</span>{" "}
-              show rate this week.
-            </p>
-          </div>
+  const prisma = getPrisma();
+  const orgId = session.user.orgId;
+  const now = new Date();
+  const startOfWindow = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button asChild variant="secondary" size="sm" className="gap-1.5">
-              <Link href="/meet/arjun-mehta/discovery-30">
-                <Globe className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Public page
-              </Link>
-            </Button>
+  const [
+    org,
+    dbUser,
+    clientCount,
+    liveCampaignCount,
+    liveCallsCount,
+    upcomingBookings,
+    recentBookings,
+    pendingMoms,
+    overdueActions,
+  ] = await Promise.all([
+    orgId
+      ? prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } })
+      : null,
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true, username: true, timezone: true },
+    }),
+    orgId ? prisma.client.count({ where: { orgId, archivedAt: null } }) : 0,
+    orgId
+      ? prisma.campaign.count({ where: { orgId, archivedAt: null, status: "LIVE" } })
+      : 0,
+    orgId
+      ? prisma.booking.count({ where: { orgId, status: "IN_PROGRESS" } })
+      : 0,
+    orgId
+      ? prisma.booking.findMany({
+          where: {
+            orgId,
+            status: { in: ["CONFIRMED", "IN_PROGRESS"] },
+            endAt: { gte: startOfWindow },
+          },
+          orderBy: { startAt: "asc" },
+          take: 6,
+          include: {
+            contact: { select: { name: true, company: true } },
+            host: { select: { name: true, email: true, avatarColor: true } },
+            campaign: { select: { code: true, name: true, colorId: true } },
+            meetingType: { select: { name: true, colorId: true, durationMin: true } },
+          },
+        })
+      : [],
+    orgId
+      ? prisma.booking.findMany({
+          where: { orgId, createdAt: { gte: thirtyDaysAgo } },
+          select: { status: true, createdAt: true, startAt: true },
+        })
+      : [],
+    orgId
+      ? prisma.meetingMom.findMany({
+          where: { orgId, approvedAt: null },
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          include: {
+            booking: {
+              include: {
+                contact: { select: { name: true, company: true } },
+                campaign: { select: { code: true, name: true, colorId: true } },
+                meetingType: { select: { name: true, colorId: true } },
+                actionItems: { select: { id: true } },
+              },
+            },
+          },
+        })
+      : [],
+    orgId
+      ? prisma.bookingActionItem.findMany({
+          where: {
+            orgId,
+            completed: false,
+            dueDate: { lt: now },
+          },
+          orderBy: { dueDate: "asc" },
+          take: 5,
+          include: {
+            booking: {
+              include: {
+                contact: { select: { name: true, company: true } },
+              },
+            },
+          },
+        })
+      : [],
+  ]);
 
-            <Button asChild size="sm" className="gap-1.5">
-              <Link href="/book/1010-02-x7k2p">
-                <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Book 1010-02
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+  const tz = dbUser?.timezone || "Asia/Kolkata";
+  const displayName = dbUser?.name || session.user.name || session.user.email;
+  const firstName = displayName.split(/\s+/)[0] || "there";
 
-      {/* Main Bento Container */}
-      <div className="mx-auto max-w-[1440px] space-y-6 px-4 pt-6 lg:px-8">
-        {viewState === "loading" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <KpiCardSkeleton />
-              <KpiCardSkeleton />
-              <KpiCardSkeleton />
-              <KpiCardSkeleton />
-            </div>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <Card className="p-5 lg:col-span-7">
-                <Skeleton className="mb-4 h-4 w-40" />
-                <TimelineSkeleton />
-              </Card>
-              <Card className="p-5 lg:col-span-5">
-                <Skeleton className="mb-4 h-4 w-44" />
-                <Skeleton className="h-56 w-full" />
-              </Card>
-            </div>
-          </div>
-        )}
+  const completedCount = recentBookings.filter((b) => b.status === "COMPLETED").length;
+  const noShowCount = recentBookings.filter((b) => b.status === "NO_SHOW").length;
+  const resolvedCount = completedCount + noShowCount;
+  const showRatePct = resolvedCount > 0 ? (completedCount / resolvedCount) * 100 : null;
 
-        {viewState === "empty" && (
-          <Card>
-            <CardContent className="p-8">
-              <EmptyState
-                variant="calendar"
-                title="Your command centre is clear for today"
-                description="No campaign meetings are scheduled yet. Create your first client campaign or open an agent booking desk to start filling rep calendars."
-                action={
-                  <Button asChild size="sm">
-                    <Link href="/book/1010-02-x7k2p">Open agent booking desk</Link>
-                  </Button>
-                }
-                secondaryAction={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setViewState("live")}
-                  >
-                    Load seeded demo data
-                  </Button>
-                }
-              />
-            </CardContent>
-          </Card>
-        )}
+  const nonCancelled = recentBookings.filter((b) => b.status !== "CANCELLED");
+  const avgLeadTimeDays =
+    nonCancelled.length > 0
+      ? nonCancelled.reduce(
+          (sum, b) =>
+            sum +
+            Math.max(0, (b.startAt.getTime() - b.createdAt.getTime()) / (24 * 60 * 60 * 1000)),
+          0,
+        ) / nonCancelled.length
+      : null;
 
-        {viewState === "error" && (
-          <Card>
-            <CardContent className="p-8">
-              <EmptyState
-                variant="error"
-                title="Calendar sync temporarily unreachable"
-                description="We could not refresh Google Calendar free/busy blocks in the last 60 seconds. Cached availability remains active; retry to reconnect."
-                action={
-                  <Button
-                    size="sm"
-                    onClick={() => setViewState("live")}
-                    className="gap-1.5"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Retry sync
-                  </Button>
-                }
-              />
-            </CardContent>
-          </Card>
-        )}
+  const bookingsThisWeek = recentBookings.filter(
+    (b) => b.status !== "CANCELLED" && b.createdAt >= sevenDaysAgo,
+  ).length;
 
-        {viewState === "live" && (
-          <>
-            {/* Row 1: KPI Strip */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <KpiCard
-                label="Show Rate (7d)"
-                value="84.2%"
-                delta="+4.6%"
-                deltaTone="positive"
-                footnote="vs prior 7d"
-                accentTone="success"
-                sparkline={[74, 77, 76, 79, 81, 83, 84.2]}
-                icon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
-              />
-              <KpiCard
-                label="Bookings This Week"
-                value="64"
-                delta="+14.3%"
-                deltaTone="positive"
-                footnote="of 76 goal"
-                accentTone="accent"
-                sparkline={[41, 46, 52, 49, 58, 61, 64]}
-                icon={<CalendarCheck2 className="h-4 w-4" strokeWidth={1.5} />}
-              />
-              <KpiCard
-                label="Live Campaigns"
-                value="8"
-                delta="4 clients"
-                deltaTone="neutral"
-                footnote="0 conflicts"
-                accentTone="live"
-                sparkline={[5, 6, 6, 7, 7, 8, 8]}
-                icon={<Layers className="h-4 w-4" strokeWidth={1.5} />}
-              />
-              <KpiCard
-                label="Avg Lead Time"
-                value="2.4d"
-                delta="-0.6d"
-                deltaTone="positive"
-                footnote="faster booking"
-                accentTone="warning"
-                sparkline={[3.4, 3.2, 3.1, 2.9, 2.7, 2.5, 2.4]}
-                icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
-              />
-            </div>
+  // Build 7-day booking buckets in user timezone
+  const weeklyBuckets = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getTime() - (6 - i) * 24 * 60 * 60 * 1000);
+    const key = formatInTimeZone(d, tz, "yyyy-MM-dd");
+    const count = recentBookings.filter(
+      (b) =>
+        b.status !== "CANCELLED" &&
+        formatInTimeZone(b.createdAt, tz, "yyyy-MM-dd") === key,
+    ).length;
+    return {
+      day: formatInTimeZone(d, tz, "EEE"),
+      dateLabel: formatInTimeZone(d, tz, "MMM d"),
+      count,
+    };
+  });
 
-            {/* Row 2: Today's Meetings Timeline + Weekly Bookings by Campaign */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <MeetingsTimeline />
-              </div>
-              <div className="lg:col-span-5">
-                <CampaignStackedBar />
-              </div>
-            </div>
+  const data: DashboardData = {
+    firstName,
+    orgName: org?.name ?? "TaRaj Global",
+    todayLabel: formatInTimeZone(now, tz, "EEE, MMM d, yyyy"),
+    timezone: tz,
+    liveCampaignCount,
+    clientCount,
+    liveCallsCount,
+    bookingsThisWeek,
+    showRatePct,
+    avgLeadTimeDays,
+    pendingMomsCount: pendingMoms.length,
+    publicPageHref: dbUser?.username
+      ? `/meet/${dbUser.username}`
+      : "/settings/meeting-types",
+    publicPageLabel: dbUser?.username ? "My booking page" : "Set up booking page",
+    agentDeskHref: "/meetings",
+    upcomingMeetings: upcomingBookings.map((b) => ({
+      id: b.id,
+      title: b.campaign?.name ?? b.meetingType?.name ?? "Scheduled Meeting",
+      campaignCode: b.campaign?.code ?? null,
+      colorId: clampColor(b.campaign?.colorId ?? b.meetingType?.colorId ?? 1),
+      prospectName: b.contact.name,
+      prospectCompany: b.contact.company,
+      hostName: b.host.name ?? b.host.email,
+      hostAvatarColor: clampColor(b.host.avatarColor),
+      startTimeLabel: formatInTimeZone(b.startAt, tz, "h:mm a"),
+      dateLabel: formatInTimeZone(b.startAt, tz, "MMM d"),
+      durationMin:
+        b.meetingType?.durationMin ??
+        Math.max(15, Math.round((b.endAt.getTime() - b.startAt.getTime()) / 60000)),
+      status: b.status,
+    })),
+    pendingMoms: pendingMoms.map((m) => ({
+      id: m.id,
+      bookingId: m.bookingId,
+      meetingTitle:
+        m.booking.campaign?.name ?? m.booking.meetingType?.name ?? "Meeting Notes",
+      campaignCode: m.booking.campaign?.code ?? null,
+      colorId: clampColor(m.booking.campaign?.colorId ?? m.booking.meetingType?.colorId ?? 1),
+      prospectCompany: m.booking.contact.company ?? m.booking.contact.name,
+      summary: m.summary,
+      createdLabel: formatInTimeZone(m.createdAt, tz, "MMM d · h:mm a"),
+      decisionsCount: Array.isArray(m.decisions) ? m.decisions.length : 0,
+      actionItemsCount: m.booking.actionItems.length,
+    })),
+    overdueFollowUps: overdueActions.map((a) => ({
+      id: a.id,
+      bookingId: a.bookingId,
+      title: a.title,
+      ownerName: a.ownerName,
+      prospectName: a.booking.contact.name,
+      prospectCompany: a.booking.contact.company,
+      dueLabel: a.dueDate ? formatInTimeZone(a.dueDate, tz, "MMM d") : "Overdue",
+    })),
+    weeklyBuckets,
+  };
 
-            {/* Row 3: MoMs Awaiting Approval + Overdue Follow-ups */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-6">
-                <PendingMoMsCard />
-              </div>
-              <div className="lg:col-span-6">
-                <OverdueFollowUpsCard />
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Dev-only State QA Drawer (hidden in production builds) */}
-      {IS_DEV && (
-        <>
-          <button
-            type="button"
-            onClick={() => setDevDrawerOpen(true)}
-            aria-label="Open Dev QA State Drawer"
-            className="surface-glass fixed right-4 bottom-4 z-40 inline-flex items-center gap-1.5 rounded-pill border border-border-default px-3 py-1.5 font-mono text-[11px] font-medium text-fg-secondary transition-colors hover:text-fg-primary cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3 w-3 text-accent" strokeWidth={1.75} />
-            <span>QA: {viewState}</span>
-          </button>
-
-          <Sheet
-            open={devDrawerOpen}
-            onOpenChange={setDevDrawerOpen}
-            title="Dev QA · Dashboard States"
-            description="Hidden in production builds. Also available permanently on /design-system."
-          >
-            <div className="space-y-3">
-              <p className="text-xs text-fg-secondary">
-                Switch the Home Dashboard between live seeded data, content-shaped skeletons, empty, and error states.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {(["live", "loading", "empty", "error"] as const).map((state) => (
-                  <button
-                    key={state}
-                    type="button"
-                    onClick={() => {
-                      setViewState(state);
-                      setDevDrawerOpen(false);
-                    }}
-                    className={cn(
-                      "rounded-control border px-3 py-2 text-xs font-medium capitalize transition-colors cursor-pointer",
-                      viewState === state
-                        ? "border-accent bg-accent-soft text-accent"
-                        : "border-border-subtle bg-muted/40 text-fg-secondary hover:border-border-default hover:text-fg-primary",
-                    )}
-                  >
-                    {state}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Sheet>
-        </>
-      )}
-    </PageTransition>
-  );
+  return <DashboardClient data={data} />;
 }

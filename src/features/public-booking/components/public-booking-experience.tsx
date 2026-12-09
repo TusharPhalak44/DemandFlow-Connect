@@ -824,6 +824,18 @@ export function PublicBookingExperience({
                         </div>
                       </div>
 
+                      {/* Join Video Room CTA */}
+                      {confirmation.roomUrl && (
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button asChild size="sm" className="gap-1.5">
+                            <a href={confirmation.roomUrl}>
+                              <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              Join meeting room
+                            </a>
+                          </Button>
+                        </div>
+                      )}
+
                       {/* Add to Calendar Buttons */}
                       <div className="space-y-2">
                         <div className="text-[11px] font-semibold tracking-wider text-fg-tertiary uppercase">

@@ -14,18 +14,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useTheme } from "@/components/providers/theme-provider";
-import { useToast } from "@/components/ui/toast";
 import { LivePulseDot } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 
 export interface TopBarProps {
   onOpenMobileNav: () => void;
   onOpenCommandPalette: () => void;
+  liveMeetingsCount?: number;
 }
 
-export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
+export function TopBar({
+  onOpenMobileNav,
+  onOpenCommandPalette,
+  liveMeetingsCount = 0,
+}: TopBarProps) {
   const { theme, toggleTheme } = useTheme();
-  const { toast } = useToast();
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [notifications, setNotifications] = React.useState<
     Array<{
@@ -85,47 +88,6 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
     });
   };
 
-  const handleStartMeeting = () => {
-    toast({
-      tone: "live",
-      title: "Instant room ready · df-instant-84k",
-      description: "Host link copied to clipboard. Waiting room lobby is enabled for external guests.",
-      actions: [
-        {
-          label: "Simulate lobby request",
-          variant: "primary",
-          onClick: () => {
-            toast({
-              tone: "live",
-              title: "Maya Lin is waiting in the lobby",
-              description: "VP Engineering · Kinetix Robotics (1010-02)",
-              actions: [
-                {
-                  label: "Admit",
-                  variant: "primary",
-                  onClick: () =>
-                    toast({
-                      tone: "success",
-                      title: "Maya Lin admitted to room",
-                    }),
-                },
-                {
-                  label: "Deny",
-                  variant: "destructive",
-                  onClick: () =>
-                    toast({
-                      tone: "warning",
-                      title: "Guest removed from lobby",
-                    }),
-                },
-              ],
-            });
-          },
-        },
-      ],
-    });
-  };
-
   return (
     <header className="sticky top-0 z-30 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-canvas/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
@@ -162,13 +124,17 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
 
       {/* Right Action Cluster */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        <Link
-          href="/meetings"
-          className="hidden items-center gap-2 rounded-pill border border-live-border bg-live-soft px-2.5 py-1 text-xs font-medium text-live transition-opacity hover:opacity-90 md:inline-flex"
-        >
-          <LivePulseDot tone="live" />
-          <span className="tabular-nums">1 live call</span>
-        </Link>
+        {liveMeetingsCount > 0 && (
+          <Link
+            href="/meetings"
+            className="hidden items-center gap-2 rounded-pill border border-live-border bg-live-soft px-2.5 py-1 text-xs font-medium text-live transition-opacity hover:opacity-90 md:inline-flex"
+          >
+            <LivePulseDot tone="live" />
+            <span className="tabular-nums">
+              {liveMeetingsCount} live {liveMeetingsCount === 1 ? "call" : "calls"}
+            </span>
+          </Link>
+        )}
 
         <Tooltip content={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} shortcut="T">
           <Button
@@ -279,13 +245,15 @@ export function TopBar({ onOpenMobileNav, onOpenCommandPalette }: TopBarProps) {
         </Popover.Root>
 
         <Button
+          asChild
           size="sm"
-          onClick={handleStartMeeting}
-          aria-label="Start meeting"
+          aria-label="Open meetings"
           className="h-8 w-8 gap-1.5 p-0 sm:h-9 sm:w-auto sm:px-3"
         >
-          <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">Start meeting</span>
+          <Link href="/meetings">
+            <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Meetings</span>
+          </Link>
         </Button>
       </div>
     </header>

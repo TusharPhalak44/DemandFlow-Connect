@@ -1,20 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { Sidebar, type ShellUser } from "./sidebar";
+import { Sidebar, type ShellStats, type ShellUser } from "./sidebar";
 import { TopBar } from "./topbar";
 import { CommandPalette } from "./command-palette";
 import { Sheet } from "@/components/ui/sheet";
 import { useTheme } from "@/components/providers/theme-provider";
 
-export type { ShellUser };
+export type { ShellUser, ShellStats };
 
 export function AppShell({
   children,
   user,
+  stats,
 }: {
   children: React.ReactNode;
   user?: ShellUser | null;
+  stats?: ShellStats;
 }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
@@ -48,6 +50,7 @@ export function AppShell({
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((c) => !c)}
           user={user}
+          stats={stats}
         />
       </div>
 
@@ -65,6 +68,7 @@ export function AppShell({
             onToggleCollapse={() => {}}
             onNavigate={() => setMobileNavOpen(false)}
             user={user}
+            stats={stats}
           />
         </div>
       </Sheet>
@@ -74,6 +78,7 @@ export function AppShell({
         <TopBar
           onOpenMobileNav={() => setMobileNavOpen(true)}
           onOpenCommandPalette={() => setCmdOpen(true)}
+          liveMeetingsCount={stats?.liveMeetingsCount ?? 0}
         />
         <main className="relative flex-1">{children}</main>
       </div>
