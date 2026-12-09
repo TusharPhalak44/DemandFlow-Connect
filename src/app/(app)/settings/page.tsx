@@ -8,15 +8,35 @@ import { listOrgCalendarConnections } from "@/features/calendar/server/calendar-
 import { isGoogleCalendarOAuthConfigured } from "@/features/calendar/server/google-client";
 import { getOrgPrivacyAndAiUsage } from "@/features/ai-mom/server/notes-service";
 import { getOrgNotificationSettings } from "@/features/notifications/server/notification-service";
+import { getOrgIntegrationsStatus } from "@/features/integrations/server/status";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ calendar?: string; calendarError?: string }>;
+}) {
   const session = await auth();
 
   if (!session?.user) {
     redirect("/signin?callbackUrl=/settings");
   }
+
+  const sp = await searchParams;
+  const calendarNotice =
+    sp.calendar === "connected"
+      ? {
+          tone: "success" as const,
+          message:
+            "Google Calendar connected successfully. Busy blocks will sync automatically.",
+        }
+      : sp.calendarError
+        ? {
+            tone: "danger" as const,
+            message: `Google Calendar connection did not complete (${sp.calendarError}). Verify Google Calendar API is enabled and your callback URI is allowlisted.`,
+          }
+        : null;
 
   try {
     const actor = requireRole(session, SETTINGS_ALLOWED_ROLES);
@@ -28,6 +48,14 @@ export default async function SettingsPage() {
         getOrgNotificationSettings(session),
       ]);
 
+    const connectedCalendarsCount = calData.connections.filter(
+      (c) => c.status === "CONNECTED",
+    ).length;
+    const integrationsStatus = getOrgIntegrationsStatus({
+      connectedCalendarsCount,
+      slackWebhookConfigured: Boolean(notificationSettings.slackWebhookUrl),
+    });
+
     return (
       <TeamManagement
         currentUserId={actor.id}
@@ -35,6 +63,8 @@ export default async function SettingsPage() {
         initialAuditLogs={auditLogs}
         calendarConnections={calData.connections}
         googleOAuthConfigured={isGoogleCalendarOAuthConfigured()}
+        calendarNotice={calendarNotice}
+        integrationsStatus={integrationsStatus}
         privacyUsage={privacyUsage}
         notificationSettings={notificationSettings}
       />

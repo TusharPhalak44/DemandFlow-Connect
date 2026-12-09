@@ -32,6 +32,8 @@ import {
   NotificationSettingsCard,
   type NotificationSettingsDTO,
 } from "@/features/notifications/components/notification-settings-card";
+import { IntegrationsStatusCard } from "@/features/integrations/components/integrations-status-card";
+import type { IntegrationStatusItem } from "@/features/integrations/server/status";
 
 export interface TeamManagementProps {
   currentUserId: string;
@@ -39,6 +41,8 @@ export interface TeamManagementProps {
   initialAuditLogs: AuditLogEntry[];
   calendarConnections: CalendarConnectionItem[];
   googleOAuthConfigured: boolean;
+  calendarNotice?: { tone: "success" | "danger"; message: string } | null;
+  integrationsStatus: IntegrationStatusItem[];
   privacyUsage: OrgPrivacyUsageData;
   notificationSettings: NotificationSettingsDTO;
 }
@@ -49,6 +53,8 @@ export function TeamManagement({
   initialAuditLogs,
   calendarConnections,
   googleOAuthConfigured,
+  calendarNotice,
+  integrationsStatus,
   privacyUsage,
   notificationSettings,
 }: TeamManagementProps) {
@@ -58,6 +64,8 @@ export function TeamManagement({
   const [users, setUsers] = React.useState<TeamUserRecord[]>(initialUsers);
   const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>(initialAuditLogs);
   const [inviteOpen, setInviteOpen] = React.useState(false);
+  const [confirmRemoveUser, setConfirmRemoveUser] =
+    React.useState<TeamUserRecord | null>(null);
 
   // Invite form state
   const [inviteName, setInviteName] = React.useState("");
@@ -363,7 +371,7 @@ export function TeamManagement({
             variant="ghost"
             disabled={row.id === currentUserId || busyUserId === row.id}
             aria-label={`Remove ${row.name}`}
-            onClick={() => handleRemove(row)}
+            onClick={() => setConfirmRemoveUser(row)}
             className="h-8 gap-1 text-xs text-fg-tertiary hover:text-danger"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -372,11 +380,59 @@ export function TeamManagement({
         )}
       />
 
+      <Dialog
+        open={Boolean(confirmRemoveUser)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveUser(null);
+        }}
+      >
+        <DialogContent
+          title="Remove workspace member?"
+          description={
+            confirmRemoveUser
+              ? `This will immediately revoke access for ${confirmRemoveUser.name} (${confirmRemoveUser.email}).`
+              : undefined
+          }
+        >
+          <p className="text-xs text-fg-secondary">
+            Historical bookings, audit records, and meeting notes created by this member remain preserved.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmRemoveUser(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              loading={Boolean(confirmRemoveUser && busyUserId === confirmRemoveUser.id)}
+              onClick={async () => {
+                if (!confirmRemoveUser) return;
+                const target = confirmRemoveUser;
+                setConfirmRemoveUser(null);
+                await handleRemove(target);
+              }}
+            >
+              Remove member
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unified Integrations Status */}
+      <IntegrationsStatusCard items={integrationsStatus} />
+
       {/* Google Calendar Integrations */}
       <CalendarIntegrationsCard
         currentUserId={currentUserId}
         oauthConfigured={googleOAuthConfigured}
         connections={calendarConnections}
+        calendarNotice={calendarNotice}
       />
 
       {/* AI Privacy, Retention & Cost Telemetry */}
@@ -420,19 +476,25 @@ export function TeamManagement({
             </div>
           </CardHeader>
           <CardContent className="divide-y divide-border-subtle">
-            {auditLogs.slice(0, 5).map((entry) => (
-              <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0">
-                <div className="flex items-center gap-2">
-                  <Badge variant="code">{entry.action}</Badge>
-                  <span className="text-fg-secondary">
-                    {String(entry.details.email ?? entry.entity)}
+            {auditLogs.length === 0 ? (
+              <p className="py-6 text-center text-xs text-fg-tertiary">
+                No audit activity recorded yet. Security and team changes will appear here automatically.
+              </p>
+            ) : (
+              auditLogs.slice(0, 5).map((entry) => (
+                <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="code">{entry.action}</Badge>
+                    <span className="text-fg-secondary">
+                      {String(entry.details.email ?? entry.entity)}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
+                    {entry.createdAt.slice(0, 16).replace("T", " ")} UTC
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
-                  {entry.createdAt.slice(0, 16).replace("T", " ")} UTC
-                </span>
-              </div>
-            ))}
+              ))
+            )}
           </CardContent>
         </Card>
       </div>
