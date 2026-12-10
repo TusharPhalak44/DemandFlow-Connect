@@ -105,7 +105,7 @@ export function PrivacyUsageCard({
 
       <CardContent className="space-y-5">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-control border border-border-subtle bg-subtle/30 p-3.5">
+          <div className="surface-neu-inset rounded-control border border-border-subtle/70 p-3.5">
             <label
               htmlFor="retention-select"
               className="block text-xs font-semibold text-fg-primary"
@@ -120,7 +120,7 @@ export function PrivacyUsageCard({
               id="retention-select"
               value={retentionDays}
               onChange={(e) => setRetentionDays(Number(e.target.value))}
-              className="mt-2.5 h-9 w-full rounded-control border border-border-default bg-surface px-3 text-xs text-fg-primary"
+              className="surface-neu-button mt-2.5 h-9 w-full rounded-control border border-border-subtle px-3 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             >
               <option value={30}>30 days (Strict)</option>
               <option value={90}>90 days (Standard)</option>
@@ -129,7 +129,7 @@ export function PrivacyUsageCard({
             </select>
           </div>
 
-          <div className="flex flex-col justify-between rounded-control border border-border-subtle bg-subtle/30 p-3.5">
+          <div className="surface-neu-inset flex flex-col justify-between rounded-control border border-border-subtle/70 p-3.5">
             <div>
               <div className="text-xs font-semibold text-fg-primary">
                 Automatic PII Redaction

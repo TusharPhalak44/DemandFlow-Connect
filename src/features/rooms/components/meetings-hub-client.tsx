@@ -63,7 +63,7 @@ export function MeetingsHubClient({
       <div
         key={b.id}
         data-campaign={b.colorId}
-        className="camp-border-l flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle bg-surface/75 px-4 py-3"
+        className="surface-neu-inset camp-border-l flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-subtle px-4 py-3"
       >
         <div className="flex min-w-0 items-center gap-3">
           <Avatar

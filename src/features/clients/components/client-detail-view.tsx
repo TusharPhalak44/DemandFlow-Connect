@@ -651,7 +651,7 @@ export function ClientDetailView({
                     rows={4}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    className="w-full resize-none rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
+                    className="surface-neu-inset w-full resize-none rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
                   />
                 </div>
 

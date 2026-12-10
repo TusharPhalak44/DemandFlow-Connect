@@ -122,33 +122,35 @@ export function SignInCard({
 
   return (
     <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
-      <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-        <BrandWordmark iconSize={26} />
+      <header className="surface-glass-chrome sticky top-0 z-20 border-b border-border-default">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <BrandWordmark iconSize={26} />
 
-        <div className="flex items-center gap-2">
-          {devLoginEnabled && (
-            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-              <Link href="/design-system">Design System</Link>
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Toggle theme"
-            onClick={toggleTheme}
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" strokeWidth={1.5} />
-            ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.5} />
+          <div className="flex items-center gap-2">
+            {devLoginEnabled && (
+              <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+                <Link href="/design-system">Design System</Link>
+              </Button>
             )}
-          </Button>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              aria-label="Toggle theme"
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
+              )}
+            </Button>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 items-center px-4 py-8">
         <PageTransition className="w-full">
-          <div className="surface-glass rounded-card border border-border-default p-6 sm:p-7">
+          <div className="surface-card rounded-card border border-border-subtle p-6 sm:p-7">
             <div className="text-center">
               <div className="mx-auto mb-3 inline-flex">
                 <BrandMark size={38} />

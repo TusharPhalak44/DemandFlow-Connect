@@ -1320,7 +1320,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                   disabled={!canEdit}
                   value={momFocusAreas}
                   onChange={(e) => setMomFocusAreas(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
                 />
               </div>
 
@@ -1333,7 +1333,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                   disabled={!canEdit}
                   value={momInstructions}
                   onChange={(e) => setMomInstructions(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none disabled:opacity-60"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
                 />
               </div>
 

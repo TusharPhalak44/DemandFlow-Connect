@@ -375,7 +375,7 @@ export function MeetingTypesManager({
               aria-label="Manage meeting types for rep"
               value={data.targetUser.id}
               onChange={(e) => reloadForRep(e.target.value)}
-              className="h-9 rounded-control border border-border-default bg-surface px-3 text-xs text-fg-primary focus:border-accent focus:outline-none"
+              className="surface-neu-inset h-9 rounded-control border border-border-subtle px-3 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             >
               {data.selectableReps.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -465,7 +465,7 @@ export function MeetingTypesManager({
             </div>
 
             <div className="flex flex-col justify-between gap-3">
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-control border border-border-subtle bg-surface/70 p-3">
+              <label className="surface-neu-inset flex cursor-pointer items-start gap-2.5 rounded-control border border-border-subtle p-3">
                 <input
                   type="checkbox"
                   checked={publicNoIndex}
@@ -523,7 +523,7 @@ export function MeetingTypesManager({
                 key={mt.id}
                 data-campaign={mt.colorId}
                 className={cn(
-                  "camp-border-l flex flex-col justify-between gap-4 rounded-card border border-border-subtle bg-surface/80 p-5 transition-colors hover:border-border-strong",
+                  "surface-card camp-border-l flex flex-col justify-between gap-4 rounded-card p-5 transition-all hover:border-border-strong",
                   !mt.active && "opacity-65",
                 )}
               >
@@ -721,7 +721,7 @@ export function MeetingTypesManager({
                     setForm((prev) => ({ ...prev, description: e.target.value }))
                   }
                   placeholder="What will you cover during this call?"
-                  className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
 
@@ -750,7 +750,7 @@ export function MeetingTypesManager({
                         locationType: e.target.value as FormState["locationType"],
                       }))
                     }
-                    className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                    className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     <option value="GOOGLE_MEET">Google Meet</option>
                     <option value="PHONE">Phone call</option>
@@ -904,7 +904,7 @@ export function MeetingTypesManager({
                     onChange={(e) =>
                       setNewQuestionType(e.target.value as IntakeQuestionItem["type"])
                     }
-                    className="h-9 rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
+                    className="surface-neu-inset h-9 rounded-control border border-border-subtle px-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     <option value="TEXT">Short text</option>
                     <option value="TEXTAREA">Long text</option>

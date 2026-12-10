@@ -187,7 +187,7 @@ export function ContactTimelineView({
                   <select
                     value={leadOwnerId}
                     onChange={(e) => setLeadOwnerId(e.target.value)}
-                    className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+                    className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     <option value="">Unassigned</option>
                     {owners.map((o) => (

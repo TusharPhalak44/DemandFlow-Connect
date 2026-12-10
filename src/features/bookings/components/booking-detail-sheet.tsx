@@ -625,7 +625,7 @@ export function BookingDetailSheet({
                               value={reason}
                               onChange={(e) => setReason(e.target.value)}
                               placeholder="Optional reschedule note..."
-                              className="w-full rounded-control border border-border-default bg-canvas px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                              className="surface-neu-inset w-full rounded-control border border-border-subtle px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                             />
 
                             <div className="flex justify-end gap-2">
@@ -661,7 +661,7 @@ export function BookingDetailSheet({
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           placeholder="Reason for cancellation (optional)..."
-                          className="w-full rounded-control border border-border-default bg-canvas px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                          className="surface-neu-inset w-full rounded-control border border-border-subtle px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                         />
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="ghost" onClick={() => setPanel("none")}>
@@ -691,7 +691,7 @@ export function BookingDetailSheet({
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           placeholder="Optional outcome notes..."
-                          className="w-full rounded-control border border-border-default bg-canvas px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                          className="surface-neu-inset w-full rounded-control border border-border-subtle px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                         />
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="ghost" onClick={() => setPanel("none")}>

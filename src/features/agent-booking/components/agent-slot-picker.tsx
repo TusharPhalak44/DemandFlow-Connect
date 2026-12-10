@@ -354,7 +354,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
   return (
     <div className="min-h-screen bg-canvas text-fg-primary">
       {/* Agent Desk Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas/85 backdrop-blur-md">
+      <header className="surface-glass-chrome sticky top-0 z-30 border-b border-border-default">
         <div className="mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs">
@@ -975,7 +975,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                                             [field.label]: e.target.value,
                                           }))
                                         }
-                                        className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none"
+                                        className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                                       >
                                         <option value="">Select an option…</option>
                                         {field.options.map((opt) => (
@@ -996,7 +996,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                                             [field.label]: e.target.value,
                                           }))
                                         }
-                                        className="w-full resize-none rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none"
+                                        className="surface-neu-inset w-full resize-none rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                                       />
                                     ) : (
                                       <Input
@@ -1039,7 +1039,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                           placeholder="Discovery context, seat count, timeline…"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
-                          className="w-full resize-none rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+                          className="surface-neu-inset w-full resize-none rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                         />
                       </div>
 

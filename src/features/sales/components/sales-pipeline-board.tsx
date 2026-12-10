@@ -284,7 +284,7 @@ export function SalesPipelineBoard({
                     required
                     value={newContactId}
                     onChange={(e) => setNewContactId(e.target.value)}
-                    className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+                    className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     {contacts.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -302,7 +302,7 @@ export function SalesPipelineBoard({
                   <select
                     value={newOwnerId}
                     onChange={(e) => setNewOwnerId(e.target.value)}
-                    className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+                    className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     {owners.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -323,7 +323,7 @@ export function SalesPipelineBoard({
                     onChange={(e) =>
                       setNewStage(e.target.value as DealStageKey)
                     }
-                    className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+                    className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   >
                     {STAGE_META.map((s) => (
                       <option key={s.key} value={s.key}>
@@ -478,7 +478,7 @@ export function SalesPipelineBoard({
           aria-label="Filter by lead owner"
           value={ownerFilter}
           onChange={(e) => setOwnerFilter(e.target.value)}
-          className="h-9 w-full rounded-control border border-border-default bg-surface px-3 text-xs text-fg-primary"
+          className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-3 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         >
           <option value="all">All lead owners</option>
           {owners.map((o) => (
@@ -491,7 +491,7 @@ export function SalesPipelineBoard({
           aria-label="Filter by client"
           value={clientFilter}
           onChange={(e) => setClientFilter(e.target.value)}
-          className="h-9 w-full rounded-control border border-border-default bg-surface px-3 text-xs text-fg-primary"
+          className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-3 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
         >
           <option value="all">All clients</option>
           {clients.map((c) => (
@@ -539,7 +539,7 @@ export function SalesPipelineBoard({
                     return (
                       <div
                         key={deal.id}
-                        className="space-y-2.5 rounded-control border border-border-subtle bg-subtle/30 p-3"
+                        className="surface-neu-inset space-y-2.5 rounded-control border border-border-subtle/70 p-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -625,7 +625,7 @@ export function SalesPipelineBoard({
                                 e.target.value as DealStageKey,
                               )
                             }
-                            className="h-7 max-w-[160px] rounded-control border border-border-default bg-surface px-2 text-[11px] text-fg-primary"
+                            className="surface-neu-button h-7 max-w-[160px] rounded-control border border-border-subtle px-2 text-[11px] text-fg-primary focus:border-accent focus:outline-none"
                           >
                             {STAGE_META.map((opt) => (
                               <option key={opt.key} value={opt.key}>

@@ -34,7 +34,7 @@ export function AnimatedTabs({
     <div
       role="tablist"
       className={cn(
-        "no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-border-subtle",
+        "surface-neu-inset no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-control border border-border-subtle p-1",
         className,
       )}
     >
@@ -48,33 +48,35 @@ export function AnimatedTabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer",
+              "relative flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-150 cursor-pointer",
               active
                 ? "text-fg-primary"
                 : "text-fg-secondary hover:text-fg-primary",
             )}
           >
-            {item.icon && <span className="shrink-0">{item.icon}</span>}
-            <span>{item.label}</span>
-            {typeof item.count === "number" && (
-              <span
-                className={cn(
-                  "rounded-pill px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
-                  active
-                    ? "bg-accent-soft text-accent"
-                    : "bg-subtle text-fg-tertiary",
-                )}
-              >
-                {item.count}
-              </span>
-            )}
             {active && (
               <motion.span
                 layoutId={groupId}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="absolute right-1 bottom-0 left-1 h-0.5 rounded-pill bg-accent"
+                className="surface-neu-button absolute inset-0 rounded-sm border border-border-subtle"
               />
             )}
+            <span className="relative z-10 flex items-center gap-2">
+              {item.icon && <span className="shrink-0">{item.icon}</span>}
+              <span>{item.label}</span>
+              {typeof item.count === "number" && (
+                <span
+                  className={cn(
+                    "rounded-pill px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
+                    active
+                      ? "bg-accent-soft text-accent"
+                      : "bg-subtle text-fg-tertiary",
+                  )}
+                >
+                  {item.count}
+                </span>
+              )}
+            </span>
           </button>
         );
       })}

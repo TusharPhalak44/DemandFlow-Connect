@@ -145,8 +145,8 @@ export function Sidebar({
   const renderLink = (item: NavItem) => {
     const Icon = item.icon;
     const isActive =
-      item.href === "/"
-        ? pathname === "/"
+      item.href === "/" || item.href === "/settings"
+        ? pathname === item.href
         : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
     const linkNode = (
