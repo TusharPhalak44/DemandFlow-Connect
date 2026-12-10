@@ -1555,36 +1555,38 @@ export function MeetingRoomExperience({
   if (phase === "prejoin" || phase === "waiting") {
     return (
       <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
-        <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <BrandWordmark iconSize={24} />
-          <div className="flex items-center gap-2">
-            <Badge variant={isHost ? "accent" : "neutral"}>
-              {isHost ? "Host" : "Guest"}
-            </Badge>
-            {isHost && initialData.guestJoinUrl && (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="h-8 gap-1.5 text-xs"
-                onClick={handleCopyGuestLink}
-              >
-                {copiedGuestLink ? (
-                  <Check className="h-3.5 w-3.5 text-success" strokeWidth={1.75} />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-                )}
-                <span className="hidden sm:inline">Copy guest link</span>
-              </Button>
-            )}
+        <header className="surface-glass-chrome sticky top-0 z-20 border-b border-border-default">
+          <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+            <BrandWordmark iconSize={24} />
+            <div className="flex items-center gap-2">
+              <Badge variant={isHost ? "accent" : "neutral"}>
+                {isHost ? "Host" : "Guest"}
+              </Badge>
+              {isHost && initialData.guestJoinUrl && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={handleCopyGuestLink}
+                >
+                  {copiedGuestLink ? (
+                    <Check className="h-3.5 w-3.5 text-success" strokeWidth={1.75} />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  )}
+                  <span className="hidden sm:inline">Copy guest link</span>
+                </Button>
+              )}
+            </div>
           </div>
         </header>
 
         <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-4 py-6 sm:px-6">
           <PageTransition className="w-full min-w-0">
-            <div className="surface-glass grid grid-cols-1 gap-6 rounded-card border border-border-default p-5 sm:p-6 lg:grid-cols-[1.25fr_1fr]">
+            <div className="surface-card grid grid-cols-1 gap-6 rounded-card border border-border-subtle p-5 sm:p-6 lg:grid-cols-[1.25fr_1fr]">
               {/* Left: Camera Preview */}
               <div className="min-w-0 space-y-3">
-                <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-border-subtle bg-muted/60">
+                <div className="surface-neu-inset relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-border-subtle">
                   {camEnabled ? (
                     <video
                       ref={previewVideoRef}
@@ -1594,7 +1596,7 @@ export function MeetingRoomExperience({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-center">
+                    <div className="flex flex-col items-center gap-2 pb-12 text-center">
                       <Avatar
                         name={displayName || initialData.caller.displayName}
                         colorId={((initialData.booking.hostAvatarColor % 12) || 1) as CampaignColorId}
@@ -1973,7 +1975,7 @@ export function MeetingRoomExperience({
                         blurCss={false}
                       />
                     ) : (
-                      <div className="flex flex-col items-center gap-2 text-center">
+                      <div className="flex flex-col items-center gap-2 pb-12 text-center">
                         <Avatar
                           name={tile.name}
                           colorId={tile.isHost ? 1 : 3}

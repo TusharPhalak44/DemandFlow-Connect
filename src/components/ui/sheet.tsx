@@ -53,7 +53,7 @@ export function Sheet({
             exit={{ x: side === "right" ? "100%" : "-100%" }}
             transition={SPRING_OVERLAY}
             className={cn(
-              "relative z-10 flex h-full w-full max-w-md flex-col border-border-default bg-surface shadow-[var(--shadow-floating)]",
+              "surface-glass relative z-10 flex h-full w-full max-w-md flex-col border-border-default",
               side === "right" ? "ml-auto border-l" : "mr-auto border-r",
               className,
             )}

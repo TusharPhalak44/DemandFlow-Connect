@@ -319,26 +319,28 @@ export function PublicBookingExperience({
     >
       {/* Top chrome hidden in embed mode */}
       {!embed && (
-        <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link href={`/meet/${data.host.username}`} className="flex items-center gap-2">
-            <BrandWordmark iconSize={24} />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-              <Link href={`/meet/${data.host.username}`}>All meeting types</Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Toggle theme"
-              onClick={toggleTheme}
-            >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" strokeWidth={1.5} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.5} />
-              )}
-            </Button>
+        <header className="surface-glass-chrome sticky top-0 z-20 border-b border-border-default">
+          <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+            <Link href={`/meet/${data.host.username}`} className="flex items-center gap-2">
+              <BrandWordmark iconSize={24} />
+            </Link>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+                <Link href={`/meet/${data.host.username}`}>All meeting types</Link>
+              </Button>
+              <Button
+                variant="secondary"
+                size="icon-sm"
+                aria-label="Toggle theme"
+                onClick={toggleTheme}
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={1.5} />
+                )}
+              </Button>
+            </div>
           </div>
         </header>
       )}
@@ -350,10 +352,10 @@ export function PublicBookingExperience({
         )}
       >
         <PageTransition className="w-full min-w-0">
-          <div className="surface-glass overflow-hidden rounded-card border border-border-default">
+          <div className="surface-card overflow-hidden rounded-card border border-border-subtle">
             <div className="grid grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)]">
               {/* Left Column — Host & Meeting Type Info */}
-              <div className="min-w-0 border-b border-border-subtle bg-surface/75 p-5 sm:p-6 md:border-r md:border-b-0">
+              <div className="min-w-0 border-b border-border-subtle bg-subtle/40 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div className="flex items-center gap-3">
                   <Avatar
                     name={data.host.name}

@@ -13,10 +13,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <div className="w-full">
         <div
           className={cn(
-            "relative flex h-9 w-full items-center rounded-control border bg-surface transition-colors duration-150",
+            "surface-neu-inset relative flex h-9 w-full items-center rounded-control border transition-all duration-150",
             error
               ? "border-danger focus-within:ring-2 focus-within:ring-danger/35"
-              : "border-border-default hover:border-border-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25",
+              : "border-border-subtle hover:border-border-default focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30",
             props.disabled && "cursor-not-allowed opacity-50",
           )}
         >

@@ -18,23 +18,23 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: [
-          "bg-accent text-accent-foreground border border-transparent",
-          "shadow-[var(--shadow-control)] hover:bg-accent-hover active:bg-accent-active",
+          "surface-neu-cta bg-accent text-accent-foreground border border-transparent",
+          "hover:bg-accent-hover active:bg-accent-active",
         ].join(" "),
         secondary: [
-          "bg-subtle text-fg-primary border border-border-default",
-          "shadow-[var(--shadow-control)] hover:bg-elevated hover:border-border-strong",
+          "surface-neu-button text-fg-primary border border-border-subtle",
+          "hover:border-border-default",
         ].join(" "),
         ghost: [
           "bg-transparent text-fg-secondary border border-transparent",
-          "hover:bg-subtle hover:text-fg-primary",
+          "hover:bg-subtle/80 hover:text-fg-primary",
         ].join(" "),
         destructive: [
-          "bg-danger-soft text-danger border border-danger-border",
+          "surface-neu-button bg-danger-soft text-danger border border-danger-border",
           "hover:bg-danger hover:text-danger-foreground hover:border-danger",
         ].join(" "),
         live: [
-          "bg-live-soft text-live border border-live-border",
+          "surface-neu-button bg-live-soft text-live border border-live-border",
           "hover:bg-live hover:text-live-foreground",
         ].join(" "),
       },
