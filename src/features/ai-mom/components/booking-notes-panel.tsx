@@ -740,7 +740,7 @@ export function BookingNotesPanel({
                         sentiment: e.target.value as SalesSignals["sentiment"],
                       }))
                     }
-                    className="h-7 w-full rounded-control border border-border-default bg-surface px-2 text-xs text-fg-primary"
+                    className="surface-neu-inset h-7 w-full rounded-control border border-border-subtle px-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
                   >
                     <option value="POSITIVE">POSITIVE</option>
                     <option value="NEUTRAL">NEUTRAL</option>
@@ -770,7 +770,7 @@ export function BookingNotesPanel({
                   rows={3}
                   value={draftSummary}
                   onChange={(e) => setDraftSummary(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
               <div>
@@ -781,7 +781,7 @@ export function BookingNotesPanel({
                   rows={3}
                   value={draftKeyPoints}
                   onChange={(e) => setDraftKeyPoints(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
               <div>
@@ -792,7 +792,7 @@ export function BookingNotesPanel({
                   rows={2}
                   value={draftDecisions}
                   onChange={(e) => setDraftDecisions(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
               <div>
@@ -803,7 +803,7 @@ export function BookingNotesPanel({
                   rows={2}
                   value={draftObjections}
                   onChange={(e) => setDraftObjections(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
               <div>
@@ -814,7 +814,7 @@ export function BookingNotesPanel({
                   rows={2}
                   value={draftNextSteps}
                   onChange={(e) => setDraftNextSteps(e.target.value)}
-                  className="w-full rounded-control border border-border-default bg-canvas px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
               </div>
               <Button

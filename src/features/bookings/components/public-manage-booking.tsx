@@ -191,25 +191,27 @@ export function PublicManageBookingView({
 
   return (
     <div className="hero-glow flex min-h-screen flex-col bg-canvas text-fg-primary">
-      <header className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:px-6">
-        <BrandWordmark iconSize={24} />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Toggle theme"
-          onClick={toggleTheme}
-        >
-          {theme === "dark" ? (
-            <Sun className="h-4 w-4" strokeWidth={1.5} />
-          ) : (
-            <Moon className="h-4 w-4" strokeWidth={1.5} />
-          )}
-        </Button>
+      <header className="surface-glass-chrome sticky top-0 z-20 border-b border-border-default">
+        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:px-6">
+          <BrandWordmark iconSize={24} />
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label="Toggle theme"
+            onClick={toggleTheme}
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-4 w-4" strokeWidth={1.5} />
+            )}
+          </Button>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 items-start px-4 py-8 sm:px-6">
         <PageTransition className="w-full space-y-5">
-          <div className="surface-glass rounded-card border border-border-default p-6">
+          <div className="surface-card rounded-card border border-border-subtle p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -407,7 +409,7 @@ export function PublicManageBookingView({
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="e.g., Moving to fit my afternoon schedule"
-                        className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                        className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                       />
                     </div>
 
@@ -447,7 +449,7 @@ export function PublicManageBookingView({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Optional cancellation reason..."
-                  className="w-full rounded-control border border-border-default bg-surface px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none"
+                  className="surface-neu-inset w-full rounded-control border border-border-subtle px-3 py-2 text-sm text-fg-primary placeholder:text-fg-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                 />
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setMode("overview")}>

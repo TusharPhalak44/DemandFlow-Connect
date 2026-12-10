@@ -145,8 +145,8 @@ export function Sidebar({
   const renderLink = (item: NavItem) => {
     const Icon = item.icon;
     const isActive =
-      item.href === "/"
-        ? pathname === "/"
+      item.href === "/" || item.href === "/settings"
+        ? pathname === item.href
         : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
     const linkNode = (
@@ -212,7 +212,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex h-full flex-col border-r border-border-subtle bg-surface transition-[width] duration-200 ease-out",
+        "surface-glass-chrome flex h-full flex-col border-r border-border-default transition-[width] duration-200 ease-out",
         mobile ? "w-full" : isCompact ? "w-[68px]" : "w-[244px]",
       )}
     >

@@ -123,8 +123,9 @@ export function DesignSystemShowcase() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="accent">v1.0 · Calm Command Centre</Badge>
+                <Badge variant="accent">v2.0 · Neumorphism + Glass</Badge>
                 <Badge variant="code">WCAG 2.2 AA</Badge>
+                <Badge variant="neutral">Reduced-Transparency Fallback</Badge>
                 <Badge variant="neutral">Zero hardcoded hex</Badge>
               </div>
               <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary sm:text-[28px]">
@@ -195,6 +196,49 @@ export function DesignSystemShowcase() {
               </p>
             </div>
 
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+              <div className="surface-neu rounded-card border border-border-subtle p-4">
+                <Badge variant="code">surface-neu</Badge>
+                <div className="mt-2.5 text-sm font-semibold text-fg-primary">
+                  Neumorphic Card
+                </div>
+                <p className="mt-1 text-xs text-fg-secondary">
+                  Dual-directional soft extrusion for cards, KPI tiles, and booking shells.
+                </p>
+              </div>
+
+              <div className="surface-neu-inset rounded-card border border-border-subtle p-4">
+                <Badge variant="code">surface-neu-inset</Badge>
+                <div className="mt-2.5 text-sm font-semibold text-fg-primary">
+                  Recessed Input Well
+                </div>
+                <p className="mt-1 text-xs text-fg-secondary">
+                  Carved inset depth for text fields, search triggers, and slot tracks.
+                </p>
+              </div>
+
+              <div className="surface-neu rounded-card border border-border-subtle p-4">
+                <Badge variant="accent">surface-neu-cta</Badge>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="primary">Brand CTA</Button>
+                  <Button size="sm" variant="secondary">Tactile</Button>
+                </div>
+                <p className="mt-2 text-xs text-fg-secondary">
+                  Brand indigo lift on primary CTAs with tactile active press.
+                </p>
+              </div>
+
+              <div className="surface-glass rounded-card border border-border-default p-4">
+                <Badge variant="live">surface-glass</Badge>
+                <div className="mt-2.5 text-sm font-semibold text-fg-primary">
+                  Frosted Glass Layer
+                </div>
+                <p className="mt-1 text-xs text-fg-secondary">
+                  Sidebar, topbar, dialogs, and command palette — falls back to opaque AA surfaces under reduced transparency.
+                </p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader>
@@ -202,7 +246,7 @@ export function DesignSystemShowcase() {
                     <CardTitle>Ink &amp; Surface Scale</CardTitle>
                     <CardDescription>
                       {theme === "dark"
-                        ? "Deep ink dark base with 1px hairline separation"
+                        ? "Obsidian-slate neumorphic surfaces with dual shadow depth"
                         : "Cool alabaster canvas with crisp elevated white surfaces"}
                     </CardDescription>
                   </div>

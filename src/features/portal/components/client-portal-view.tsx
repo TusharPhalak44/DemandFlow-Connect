@@ -32,7 +32,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
   return (
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       {/* White-Label Client Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border-subtle bg-surface p-5">
+      <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-card p-5">
         <div className="flex min-w-0 items-center gap-3.5">
           {data.client.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -75,7 +75,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
               onChange={(e) =>
                 router.push(`/portal?clientId=${encodeURIComponent(e.target.value)}`)
               }
-              className="h-9 rounded-control border border-border-default bg-canvas px-3 text-xs text-fg-primary"
+              className="surface-neu-inset h-9 rounded-control border border-border-subtle px-3 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             >
               {data.availableClients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -216,7 +216,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
                   </div>
 
                   {mom.actionItems.length > 0 && (
-                    <div className="rounded-control border border-border-subtle bg-subtle/30 p-3">
+                    <div className="surface-neu-inset rounded-control border border-border-subtle/70 p-3">
                       <div className="font-semibold text-fg-primary">
                         Action Items ({mom.actionItems.filter((a) => a.completed).length}/
                         {mom.actionItems.length})

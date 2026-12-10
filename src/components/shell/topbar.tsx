@@ -89,7 +89,7 @@ export function TopBar({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-canvas/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-6">
+    <header className="surface-glass-chrome sticky top-0 z-30 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b border-border-default px-3 sm:gap-3 sm:px-4 lg:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <button
           type="button"
@@ -105,8 +105,8 @@ export function TopBar({
           type="button"
           onClick={onOpenCommandPalette}
           className={cn(
-            "group flex h-8 w-0 min-w-0 flex-1 max-w-md items-center justify-between gap-2 overflow-hidden rounded-control border border-border-default bg-surface/90 px-2.5 text-left text-xs text-fg-tertiary transition-colors duration-150 sm:h-9 sm:px-3 cursor-pointer",
-            "hover:border-border-strong hover:text-fg-secondary",
+            "surface-neu-inset group flex h-8 w-0 min-w-0 flex-1 max-w-md items-center justify-between gap-2 overflow-hidden rounded-control border border-border-subtle px-2.5 text-left text-xs text-fg-tertiary transition-all duration-150 sm:h-9 sm:px-3 cursor-pointer",
+            "hover:border-border-default hover:text-fg-secondary",
           )}
         >
           <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">

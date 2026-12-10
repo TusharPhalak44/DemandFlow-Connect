@@ -311,10 +311,10 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
       </div>
 
       {/* View Switcher + Date Navigation + Filters */}
-      <div className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface/80 p-3.5">
+      <div className="surface-card flex flex-col gap-3 rounded-card border border-border-subtle p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-control border border-border-subtle bg-canvas/60 p-0.5">
+            <div className="surface-neu-inset flex items-center rounded-control border border-border-subtle p-0.5">
               <Button
                 type="button"
                 variant="ghost"
@@ -378,7 +378,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
               setClientId(e.target.value);
               setCampaignId("ALL");
             }}
-            className="h-8 rounded-control border border-border-default bg-canvas px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none"
+            className="surface-neu-inset h-8 rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="ALL">All clients ({data.filters.clients.length})</option>
             {data.filters.clients.map((c) => (
@@ -392,7 +392,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
             aria-label="Filter by campaign"
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="h-8 rounded-control border border-border-default bg-canvas px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none"
+            className="surface-neu-inset h-8 rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="ALL">
               All campaigns ({filteredCampaignOptions.length})
@@ -408,7 +408,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
             aria-label="Filter by rep"
             value={repId}
             onChange={(e) => setRepId(e.target.value)}
-            className="h-8 rounded-control border border-border-default bg-canvas px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none"
+            className="surface-neu-inset h-8 rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="ALL">All reps ({data.filters.reps.length})</option>
             {data.filters.reps.map((r) => (
@@ -422,7 +422,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-8 rounded-control border border-border-default bg-canvas px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none"
+            className="surface-neu-inset h-8 rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="ALL">All statuses</option>
             <option value="CONFIRMED">Confirmed</option>

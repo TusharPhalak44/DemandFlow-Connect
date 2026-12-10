@@ -158,7 +158,7 @@ export function AnalyticsDashboard({
           </Button>
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={() => applyRangePreset(null)}
           >
             All time
@@ -201,7 +201,7 @@ export function AnalyticsDashboard({
               aria-label="Filter by client"
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
-              className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+              className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             >
               <option value="">All clients</option>
               {initialData.filters.clients.map((c) => (
@@ -215,7 +215,7 @@ export function AnalyticsDashboard({
             aria-label="Filter by campaign"
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+            className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="">All campaigns</option>
             {initialData.filters.campaigns.map((c) => (
@@ -228,7 +228,7 @@ export function AnalyticsDashboard({
             aria-label="Filter by rep"
             value={repId}
             onChange={(e) => setRepId(e.target.value)}
-            className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+            className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="">All reps</option>
             {initialData.filters.reps.map((r) => (
@@ -241,7 +241,7 @@ export function AnalyticsDashboard({
             aria-label="Filter by agent"
             value={agentId}
             onChange={(e) => setAgentId(e.target.value)}
-            className="h-9 w-full rounded-control border border-border-default bg-surface px-2.5 text-xs text-fg-primary"
+            className="surface-neu-inset h-9 w-full rounded-control border border-border-subtle px-2.5 text-xs text-fg-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
           >
             <option value="">All agents</option>
             {initialData.filters.agents.map((a) => (

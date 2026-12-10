@@ -59,7 +59,7 @@ export function IntegrationsStatusCard({
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-2 rounded-control border border-border-subtle bg-surface/75 p-3.5"
+                className="surface-neu-inset flex flex-col justify-between gap-2 rounded-control border border-border-subtle p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
