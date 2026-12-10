@@ -1,6 +1,11 @@
 import { BookingStatus, CampaignMemberRole } from "@prisma/client";
 import { getPrisma } from "@/lib/db";
 import { requireRole, type SessionLike } from "@/features/auth/server/permissions";
+import {
+  buildRoleBookingWhere,
+  buildRoleCampaignWhere,
+  buildRoleClientWhere,
+} from "@/features/auth/server/rbac-scope";
 
 export interface CalendarBookingItem {
   id: string;
@@ -67,9 +72,10 @@ export async function getMasterCalendarData(params: {
 
   const userRecord = await prisma.user.findUnique({
     where: { id: actor.id },
-    select: { timezone: true },
+    select: { timezone: true, clientId: true },
   });
   const tz = userRecord?.timezone || "Asia/Kolkata";
+  const assignedClientId = userRecord?.clientId ?? null;
 
   // 1. Scope available clients & campaigns strictly by RBAC role
   let agentCampaignIds: string[] = [];
@@ -85,33 +91,9 @@ export async function getMasterCalendarData(params: {
     agentCampaignIds = memberships.map((m) => m.campaignId);
   }
 
-  const clientWhere =
-    actor.role === "CAMPAIGN_MANAGER"
-      ? { orgId: actor.orgId, managerId: actor.id, archivedAt: null }
-      : actor.role === "AGENT"
-        ? {
-            orgId: actor.orgId,
-            archivedAt: null,
-            campaigns: { some: { id: { in: agentCampaignIds } } },
-          }
-        : { orgId: actor.orgId, archivedAt: null };
-
-  const campaignWhere =
-    actor.role === "CAMPAIGN_MANAGER"
-      ? {
-          orgId: actor.orgId,
-          archivedAt: null,
-          client: { managerId: actor.id, archivedAt: null },
-        }
-      : actor.role === "AGENT"
-        ? { orgId: actor.orgId, archivedAt: null, id: { in: agentCampaignIds } }
-        : actor.role === "REP"
-          ? {
-              orgId: actor.orgId,
-              archivedAt: null,
-              members: { some: { userId: actor.id, memberRole: CampaignMemberRole.REP } },
-            }
-          : { orgId: actor.orgId, archivedAt: null };
+  const scopeCtx = { actor, assignedClientId, agentCampaignIds };
+  const clientWhere = buildRoleClientWhere(scopeCtx);
+  const campaignWhere = buildRoleCampaignWhere(scopeCtx);
 
   const [clients, campaigns, reps] = await Promise.all([
     prisma.client.findMany({
@@ -129,12 +111,21 @@ export async function getMasterCalendarData(params: {
         orgId: actor.orgId,
         ...(actor.role === "REP"
           ? { id: actor.id }
-          : {
-              OR: [
-                { role: "REP" },
-                { campaignMembers: { some: { memberRole: CampaignMemberRole.REP } } },
-              ],
-            }),
+          : actor.role === "CLIENT_VIEWER"
+            ? {
+                campaignMembers: {
+                  some: {
+                    memberRole: CampaignMemberRole.REP,
+                    campaign: { clientId: assignedClientId ?? "00000000-0000-0000-0000-000000000000" },
+                  },
+                },
+              }
+            : {
+                OR: [
+                  { role: "REP" },
+                  { campaignMembers: { some: { memberRole: CampaignMemberRole.REP } } },
+                ],
+              }),
       },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, avatarColor: true },
@@ -149,38 +140,30 @@ export async function getMasterCalendarData(params: {
       ? (params.status as BookingStatus)
       : undefined;
 
-  const rbacBookingFilter =
-    actor.role === "CAMPAIGN_MANAGER"
-      ? { campaign: { client: { managerId: actor.id } } }
-      : actor.role === "REP"
-        ? { hostUserId: actor.id }
-        : actor.role === "AGENT"
-          ? {
-              OR: [
-                ...(agentCampaignIds.length > 0
-                  ? [{ campaignId: { in: agentCampaignIds } }]
-                  : []),
-                { bookedByUserId: actor.id },
-              ],
-            }
-          : {};
+  const rbacBookingFilter = buildRoleBookingWhere(scopeCtx);
+  const requestedClientId =
+    actor.role === "CLIENT_VIEWER" ? undefined : params.clientId;
 
   const bookingsRaw = await prisma.booking.findMany({
     where: {
-      orgId: actor.orgId,
-      startAt: { lt: params.toUtc },
-      endAt: { gt: params.fromUtc },
-      ...rbacBookingFilter,
-      ...(params.clientId && params.clientId !== "ALL"
-        ? { campaign: { clientId: params.clientId } }
-        : {}),
-      ...(params.campaignId && params.campaignId !== "ALL"
-        ? { campaignId: params.campaignId }
-        : {}),
-      ...(params.repId && params.repId !== "ALL"
-        ? { hostUserId: params.repId }
-        : {}),
-      ...(statusFilter ? { status: statusFilter } : {}),
+      AND: [
+        rbacBookingFilter,
+        {
+          orgId: actor.orgId,
+          startAt: { lt: params.toUtc },
+          endAt: { gt: params.fromUtc },
+          ...(requestedClientId && requestedClientId !== "ALL"
+            ? { campaign: { clientId: requestedClientId } }
+            : {}),
+          ...(params.campaignId && params.campaignId !== "ALL"
+            ? { campaignId: params.campaignId }
+            : {}),
+          ...(params.repId && params.repId !== "ALL"
+            ? { hostUserId: params.repId }
+            : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
+        },
+      ],
     },
     orderBy: { startAt: "asc" },
     include: {

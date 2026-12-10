@@ -318,16 +318,30 @@ export function BookingNotesPanel({
         `/api/bookings/${encodeURIComponent(bookingId)}/notes/approve-email`,
         { method: "POST" },
       );
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        emailDelivered?: boolean;
+        notice?: string | null;
+      };
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Could not send MoM email.");
+        setErrorMsg(data.error ?? "Could not approve MoM.");
         return;
       }
-      toast({
-        tone: "success",
-        title: "MoM approved & emailed",
-        description: `Sent branded summary & action items to ${contactName} and ${hostName}.`,
-      });
+      if (data.emailDelivered) {
+        toast({
+          tone: "success",
+          title: "MoM approved & emailed",
+          description: `Sent branded summary & action items to ${contactName} and ${hostName}.`,
+        });
+      } else {
+        toast({
+          tone: "warning",
+          title: "MoM approved · email paused",
+          description:
+            data.notice ??
+            "Minutes approved. Email delivery is pending Resend setup — copy or export PDF/DOCX to share manually.",
+        });
+      }
       await loadNotes();
       onMutated?.();
     } finally {
@@ -980,12 +994,23 @@ export function BookingNotesPanel({
               <Badge variant="neutral" className="text-[10px]">
                 {bundle.transcript.language}
               </Badge>
+              {bundle.transcript.provider === "mock" && (
+                <Badge variant="warning" className="text-[10px]">
+                  Simulated preview
+                </Badge>
+              )}
             </div>
             <span className="font-mono text-[11px] text-fg-tertiary">
               {formatSecondsToTimestamp(playbackSec)} /{" "}
               {formatSecondsToTimestamp(maxDurationSec)}
             </span>
           </div>
+
+          {bundle.transcript.provider === "mock" && (
+            <div className="rounded-control border border-warning-border bg-warning-soft/60 px-3 py-2 text-[11px] text-warning">
+              No recorded audio file was available (S3 cloud recording storage is pending setup), so this transcript is a simulated preview rather than live audio transcription.
+            </div>
+          )}
 
           {isPlayableMedia && bundle.recording ? (
             <video

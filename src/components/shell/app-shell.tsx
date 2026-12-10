@@ -29,6 +29,7 @@ export function AppShell({
       const isInput =
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
         target?.isContentEditable;
       if (isInput || e.metaKey || e.ctrlKey || e.altKey) return;
 

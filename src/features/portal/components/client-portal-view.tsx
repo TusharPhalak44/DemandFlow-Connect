@@ -102,32 +102,32 @@ export function ClientPortalView({ data }: { data: PortalData }) {
           label="Active Campaigns"
           value={String(data.campaigns.length)}
           delta={data.client.code}
+          deltaTone="neutral"
           accentTone="accent"
-          sparkline={[1, 1, 2, 2, 2, 2, Math.max(1, data.campaigns.length)]}
           icon={<Megaphone className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Meetings Booked"
           value={String(data.analytics.summary.booked)}
           delta={`${data.analytics.summary.held} held`}
+          deltaTone={data.analytics.summary.booked > 0 ? "positive" : "neutral"}
           accentTone="live"
-          sparkline={[2, 3, 4, 5, 6, 7, Math.max(2, data.analytics.summary.booked)]}
           icon={<CalendarCheck2 className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Show Rate"
           value={`${data.analytics.summary.showRatePct}%`}
           delta={`${data.analytics.summary.noShow} no-show`}
+          deltaTone={data.analytics.summary.showRatePct >= 75 ? "positive" : "neutral"}
           accentTone="success"
-          sparkline={[70, 72, 76, 78, 80, 82, Math.max(10, data.analytics.summary.showRatePct)]}
           icon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Approved MoMs"
           value={String(data.approvedMoms.length)}
           delta="Client-approved only"
+          deltaTone="neutral"
           accentTone="warning"
-          sparkline={[0, 1, 1, 2, 2, 3, Math.max(1, data.approvedMoms.length)]}
           icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
         />
       </div>
@@ -307,34 +307,41 @@ export function ClientPortalView({ data }: { data: PortalData }) {
       )}
 
       {/* TAB: CAMPAIGNS */}
-      {tab === "campaigns" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {data.campaigns.map((camp) => (
-            <Card key={camp.id}>
-              <CardContent className="space-y-2.5 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    data-campaign={camp.colorId}
-                    className="camp-pill rounded-pill px-2 py-0.5 font-mono text-xs font-semibold"
-                  >
-                    {camp.code}
-                  </span>
-                  <Badge variant={camp.status === "LIVE" ? "success" : "neutral"}>
-                    {camp.status}
-                  </Badge>
-                </div>
-                <div className="text-sm font-semibold text-fg-primary">
-                  {camp.name}
-                </div>
-                <div className="text-xs text-fg-secondary">
-                  {camp.bookingCount} total booking
-                  {camp.bookingCount === 1 ? "" : "s"}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      {tab === "campaigns" &&
+        (data.campaigns.length === 0 ? (
+          <Card>
+            <CardContent className="py-10 text-center text-xs text-fg-tertiary">
+              No active campaigns have been configured for {data.client.name} yet.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {data.campaigns.map((camp) => (
+              <Card key={camp.id}>
+                <CardContent className="space-y-2.5 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      data-campaign={camp.colorId}
+                      className="camp-pill rounded-pill px-2 py-0.5 font-mono text-xs font-semibold"
+                    >
+                      {camp.code}
+                    </span>
+                    <Badge variant={camp.status === "LIVE" ? "success" : "neutral"}>
+                      {camp.status}
+                    </Badge>
+                  </div>
+                  <div className="text-sm font-semibold text-fg-primary">
+                    {camp.name}
+                  </div>
+                  <div className="text-xs text-fg-secondary">
+                    {camp.bookingCount} total booking
+                    {camp.bookingCount === 1 ? "" : "s"}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ))}
 
       {/* TAB: REPORTS */}
       {tab === "reports" && (

@@ -212,7 +212,11 @@ export function CampaignsDirectory({
               <Button size="sm" onClick={() => setOpen(true)}>
                 Create campaign
               </Button>
-            ) : undefined
+            ) : (
+              <Button asChild size="sm" variant="secondary">
+                <Link href="/clients">Create a client first</Link>
+              </Button>
+            )
           }
         />
       ) : (
@@ -276,6 +280,12 @@ export function CampaignsDirectory({
                           if (res.ok) {
                             toast({ tone: "warning", title: `Archived campaign ${camp.code}` });
                             router.refresh();
+                          } else {
+                            toast({
+                              tone: "danger",
+                              title: "Archive failed",
+                              description: res.error ?? "Could not archive campaign.",
+                            });
                           }
                         }}
                       >

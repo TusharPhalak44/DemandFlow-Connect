@@ -19,6 +19,7 @@ import {
 } from "@/features/calendar/server/calendar-service";
 import { sendBookingConfirmationEmails } from "@/features/emails/server/mailer";
 import { scheduleRemindersForBooking } from "@/features/reminders/server/reminder-service";
+import { createNotificationsForUsers } from "@/features/notifications/server/notification-service";
 import {
   buildBookingManageUrl,
   createBookingManageToken,
@@ -363,23 +364,75 @@ export async function confirmCampaignBooking(
     throw new Error("No sales reps are assigned to this campaign.");
   }
 
-  // Pick host rep using campaign assignment mode
+  // Pick host rep using campaign assignment mode — filter to actually FREE reps first!
   const weekStart = subDays(new Date(), 7);
-  const repCountsRaw = await prisma.booking.groupBy({
-    by: ["hostUserId"],
-    where: {
-      orgId: actor.orgId,
-      hostUserId: { in: repMembers.map((m) => m.userId) },
-      status: BookingStatus.CONFIRMED,
-      startAt: { gte: weekStart },
-    },
-    _count: { id: true },
-  });
+  const windowStart = new Date(startAt.getTime() - bufferBeforeMin * 60_000);
+  const windowEnd = new Date(endAt.getTime() + bufferAfterMin * 60_000);
+  const allRepIds = repMembers.map((m) => m.userId);
+
+  const [repCountsRaw, overlappingBookings, overlappingHolds, busyCalData] =
+    await Promise.all([
+      prisma.booking.groupBy({
+        by: ["hostUserId"],
+        where: {
+          orgId: actor.orgId,
+          hostUserId: { in: allRepIds },
+          status: BookingStatus.CONFIRMED,
+          startAt: { gte: weekStart },
+        },
+        _count: { id: true },
+      }),
+      prisma.booking.findMany({
+        where: {
+          orgId: actor.orgId,
+          hostUserId: { in: allRepIds },
+          status: { in: [BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS] },
+          startAt: { lt: windowEnd },
+          endAt: { gt: windowStart },
+        },
+        select: { hostUserId: true },
+      }),
+      prisma.slotHold.findMany({
+        where: {
+          orgId: actor.orgId,
+          hostUserId: { in: allRepIds },
+          expiresAt: { gt: new Date() },
+          ...(input.holdId ? { id: { not: input.holdId } } : {}),
+          heldByUserId: { not: actor.id },
+          startAt: { lt: windowEnd },
+          endAt: { gt: windowStart },
+        },
+        select: { hostUserId: true },
+      }),
+      getBusyForReps(actor.orgId, allRepIds, windowStart, windowEnd),
+    ]);
+
+  const busyRepIds = new Set<string>([
+    ...overlappingBookings.map((b) => b.hostUserId),
+    ...overlappingHolds.map((h) => h.hostUserId),
+    ...busyCalData.busyBlocks
+      .filter((b) => b.startAt < windowEnd && b.endAt > windowStart)
+      .map((b) => b.userId),
+    ...busyCalData.revokedUserIds,
+  ]);
+
+  const freeRepMembers = repMembers.filter((m) => !busyRepIds.has(m.userId));
+  const candidateMembers =
+    input.hostUserId && assignmentMode === "AGENT_PICKS"
+      ? repMembers
+      : freeRepMembers;
+
+  if (candidateMembers.length === 0) {
+    throw new Error(
+      "All assigned reps are busy for this slot. Please select another available time.",
+    );
+  }
+
   const countMap = new Map(repCountsRaw.map((r) => [r.hostUserId, r._count.id]));
 
   const chosenRep = pickAssignedRep(
     assignmentMode,
-    repMembers.map((m) => ({
+    candidateMembers.map((m) => ({
       id: m.userId,
       weight: m.weight,
       weeklyBookingsCount: countMap.get(m.userId) ?? 0,
@@ -525,7 +578,7 @@ export async function confirmCampaignBooking(
       `Prospect: ${input.prospectName} <${input.prospectEmail}>`,
       input.phone ? `Phone: ${input.phone}` : null,
       input.notes ? `Notes: ${input.notes}` : null,
-      `DemandFlow Connect Room: ${appUrl}/meetings`,
+      `DemandFlow Connect Room: ${appUrl}/room/${createdBooking.id}`,
       `Manage / Reschedule: ${manageUrl}`,
     ]
       .filter(Boolean)
@@ -574,6 +627,15 @@ export async function confirmCampaignBooking(
   } catch (mailErr) {
     console.error("[booking] confirmation email/reminder scheduling failed:", mailErr);
   }
+
+  await createNotificationsForUsers({
+    orgId: actor.orgId,
+    userIds: [chosenRep.id],
+    type: "NEW_BOOKING",
+    title: `New campaign booking: ${campaign.code}`,
+    body: `${input.prospectName} (${input.company}) booked ${campaign.name} via ${actor.name ?? actor.email}.`,
+    href: `/meetings?bookingId=${createdBooking.id}`,
+  }).catch(() => null);
 
   return {
     status: "confirmed" as const,

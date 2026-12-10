@@ -192,16 +192,28 @@ export async function processDueBookingReminders(
         recipientTimezone: row.recipientTimezone,
       });
 
-      await prisma.bookingReminder.update({
-        where: { id: row.id },
-        data: {
-          status: ReminderStatus.SENT,
-          sentAt: new Date(),
-          providerMessageId: result.id,
-          lastError: null,
-        },
-      });
-      sent += 1;
+      if (result.mode === "resend") {
+        await prisma.bookingReminder.update({
+          where: { id: row.id },
+          data: {
+            status: ReminderStatus.SENT,
+            sentAt: new Date(),
+            providerMessageId: result.id,
+            lastError: null,
+          },
+        });
+        sent += 1;
+      } else {
+        await prisma.bookingReminder.update({
+          where: { id: row.id },
+          data: {
+            status: ReminderStatus.SKIPPED,
+            providerMessageId: result.id,
+            lastError: "Email delivery paused (Resend setup pending).",
+          },
+        });
+        skipped += 1;
+      }
     } catch (err) {
       await prisma.bookingReminder.update({
         where: { id: row.id },

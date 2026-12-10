@@ -10,6 +10,7 @@ import {
   Moon,
   Sun,
   User,
+  Video,
   XCircle,
 } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
@@ -284,6 +285,14 @@ export function PublicManageBookingView({
 
             {canModify ? (
               <div className="mt-5 flex flex-wrap gap-2">
+                {booking.roomUrl && (
+                  <Button asChild variant="primary" size="sm" className="gap-1.5">
+                    <a href={booking.roomUrl}>
+                      <Video className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Join video room
+                    </a>
+                  </Button>
+                )}
                 <Button
                   variant={mode === "reschedule" ? "primary" : "secondary"}
                   size="sm"
@@ -378,7 +387,7 @@ export function PublicManageBookingView({
                               className={cn(
                                 "rounded-control border px-3 py-2 text-xs font-medium tabular-nums transition-colors cursor-pointer",
                                 isSelected
-                                  ? "border-accent bg-accent text-accent-fg"
+                                  ? "border-accent bg-accent text-accent-foreground"
                                   : "border-border-subtle bg-surface text-fg-primary hover:border-border-strong",
                               )}
                             >

@@ -60,14 +60,34 @@ Internal campaign booking desk and external AI-powered meeting rooms for **TaRaj
 
 ## Known issues & Live Verification Status
 
-- **Google Sign-In (`falaktushar8@gmail.com` as `ADMIN`)**: **Verified live** (`0` console errors, immediate redirect to `/` as `Tushar Phalak · Admin`). The prior `[auth][error] AdapterError: Unknown argument 'image'` issue is permanently resolved (`8d2043f`).
-- **LiveKit Cloud Two-Participant Video Rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, screen share, raise hand, reactions, chat, Host-only Live AI Assist, recording, and auto-disconnect on End). LiveKit Cloud Egress S3 MP4 upload activates automatically once `S3_BUCKET`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are configured (currently saves locally under `./storage/recordings/`).
+### Verified Live
+- **Google Sign-In (`falaktushar8@gmail.com` as `ADMIN`)**: **Verified live** on both local dev and Vercel Production (`0` console errors, immediate redirect to `/` as `Tushar Phalak · Admin`). The prior `[auth][error] AdapterError: Unknown argument 'image'` issue is permanently resolved (`8d2043f`).
+- **LiveKit Cloud Two-Participant Video Rooms**: **Verified live** (`wss://demandflow-connect-rk2gxym0.livekit.cloud`, `India South`) across 1440px Host + 375px unauthenticated Guest via signed link (lobby admit, `Excellent` telemetry, screen share, raise hand, reactions, chat, Host-only Live AI Assist, recording, and auto-disconnect on End).
 - **Gemini AI (`gemini-3.5-flash`) Live AI Assist & Structured MoM**: **Verified live** (`200 OK` against Google Generative Language API — live rolling notes, suggested questions, structured MoM with sales signals + action items, and real token/USD cost telemetry).
-- **Google Calendar OAuth & Sync**: **OAuth consent & encrypted token exchange verified live** (`calendar.connected` logged for `falaktushar8@gmail.com`). The subsequent `freeBusy.query` returned `403` solely because **Google Calendar API** is not yet enabled on GCP project `797571235408` (`qtranscript`). Enable it at `https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=797571235408`, then click **Sync now** on `/settings`.
-- **Pending Live Provider Keys in `.env.local`**:
-  - **Deepgram (`DEEPGRAM_API_KEY`)**: Currently returns `401 INVALID_AUTH` (replace with a standard 40-character API key generated in Deepgram Console; falls back to dev mock transcript when local recordings have no audio track).
-  - **Resend (`RESEND_API_KEY`, `EMAIL_FROM`)**: Not yet saved in `.env.local` (currently uses Dev Console Mailer with full `.ics` and branded MoM preview).
-  - **Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`)**: Not yet saved in `.env.local` (currently uses local dev bypass).
+- **Deepgram (`DEEPGRAM_API_KEY`)**: **Verified live** (`200 OK` against Deepgram API — Nova-2 diarized English + Hindi/Hinglish transcription). When no recorded audio file is present (e.g. while S3 recording storage is pending setup), simulated transcripts are transparently labeled in the Notes panel.
+
+### Pending setup (Parked External Services)
+All features that depend on these parked services degrade gracefully with clear in-app notices (and are tracked live under **Settings → Integrations Status**) — zero crashes or silent failures:
+
+1. **Google Calendar API + OAuth Redirect URI**:
+   - Enable **Google Calendar API** (`calendar-json.googleapis.com`) on GCP project `797571235408`.
+   - Ensure Authorized Redirect URIs in GCP include `https://<your-domain>/api/integrations/google/callback` (the alias `/api/calendar/google/callback` is also supported).
+   - *Graceful fallback:* Scheduling continues using campaign/rep working hours and DemandFlow bookings until connected.
+2. **Resend (`RESEND_API_KEY`, `EMAIL_FROM`) + Domain SPF/DKIM**:
+   - Add `RESEND_API_KEY` and verify domain SPF/DKIM records for `EMAIL_FROM` (`tarajglobal.io`) in Resend.
+   - *Graceful fallback:* Bookings, `.ics` downloads, and MoM approvals remain fully functional; email magic links on `/signin`, reminder dispatch, and MoM/digest emails pause cleanly with honest in-app notices instead of falsely marking emails sent.
+3. **Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`)**:
+   - Add both site and secret keys for CAPTCHA verification on public `/meet/*` booking pages.
+   - *Graceful fallback:* Built-in honeypot, disposable-email validation, and IP rate-limiting remain active when keys are unset (or half-configured).
+4. **S3-Compatible Recording Storage (`S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, optional `S3_ENDPOINT`, `S3_REGION`)**:
+   - Configure S3/R2/Spaces credentials for LiveKit Cloud Egress MP4 recording uploads.
+   - *Graceful fallback:* Serverless recording stops save session metadata cleanly in Postgres without crashing on read-only storage, displaying a pending-setup notice until S3 keys are added.
+5. **Sentry Error Monitoring (`SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`)**:
+   - Add DSN keys for client and server exception monitoring.
+   - *Graceful fallback:* Errors log cleanly to Vercel runtime logs with zero runtime overhead when unset.
+6. **GCP OAuth Consent Screen Publishing**:
+   - Publish the Google Cloud OAuth consent screen (currently in **Testing** mode, allowing only explicitly allowlisted test users) before onboarding general workspace members.
+   - *Graceful fallback:* `/signin` displays clear Testing-mode allowlist guidance if Google returns `AccessDenied` / `OAuthCallbackError`.
 
 ---
 

@@ -236,13 +236,28 @@ export function SalesPipelineBoard({
           </p>
         </div>
 
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="primary" disabled={contacts.length === 0}>
-              <Plus className="h-3.5 w-3.5" />
-              New Deal
+        <div className="flex flex-wrap items-center gap-2">
+          {contacts.length === 0 && (
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/clients">Add a contact first</Link>
             </Button>
-          </DialogTrigger>
+          )}
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={contacts.length === 0}
+                title={
+                  contacts.length === 0
+                    ? "Create a contact (or book a meeting) before adding a pipeline deal"
+                    : undefined
+                }
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New Deal
+              </Button>
+            </DialogTrigger>
           <DialogContent
             title="Create Pipeline Deal"
             description="Link an opportunity to a contact, booking, lead owner, and next-step reminder."
@@ -388,7 +403,29 @@ export function SalesPipelineBoard({
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      {contacts.length === 0 && deals.length === 0 && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+            <div>
+              <div className="font-semibold text-fg-primary">No contacts or pipeline deals yet</div>
+              <p className="mt-0.5 text-fg-secondary">
+                Contacts are added automatically when meetings are booked, or you can create one under a client workspace first.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant="secondary">
+                <Link href="/clients">Open Clients</Link>
+              </Button>
+              <Button asChild size="sm" variant="primary">
+                <Link href="/settings/meeting-types">Share Booking Link</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -396,32 +433,32 @@ export function SalesPipelineBoard({
           label="Open Pipeline"
           value={formatUsd(openPipelineUsd)}
           delta={`${openDeals.length} active`}
+          deltaTone={openDeals.length > 0 ? "positive" : "neutral"}
           accentTone="accent"
-          sparkline={[40, 52, 60, 68, 74, 88, Math.max(20, openDeals.length * 18)]}
           icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Closed Won"
           value={formatUsd(wonUsd)}
           delta={`${wonDeals.length} won`}
+          deltaTone={wonDeals.length > 0 ? "positive" : "neutral"}
           accentTone="success"
-          sparkline={[15, 22, 30, 38, 45, 55, Math.max(15, wonDeals.length * 25)]}
           icon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Total Deals"
           value={String(filtered.length)}
           delta="Linked to bookings"
+          deltaTone="neutral"
           accentTone="live"
-          sparkline={[2, 4, 5, 6, 7, 8, Math.max(2, filtered.length)]}
           icon={<Briefcase className="h-4 w-4" strokeWidth={1.5} />}
         />
         <KpiCard
           label="Overdue Next Steps"
           value={String(overdueReminders)}
           delta={overdueReminders > 0 ? "Needs follow-up" : "All on track"}
+          deltaTone={overdueReminders > 0 ? "negative" : "neutral"}
           accentTone={overdueReminders > 0 ? "warning" : "success"}
-          sparkline={[3, 2, 2, 1, 2, 1, overdueReminders]}
           icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
         />
       </div>
@@ -611,6 +648,7 @@ export function SalesPipelineBoard({
         bookingId={selectedBookingId}
         viewerTimezone={viewerTimezone}
         onClose={() => setSelectedBookingId(null)}
+        onMutated={() => router.refresh()}
       />
     </PageTransition>
   );

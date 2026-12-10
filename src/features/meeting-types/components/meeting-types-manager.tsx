@@ -305,10 +305,23 @@ export function MeetingTypesManager({
         title: !mt.active ? `${mt.name} activated` : `${mt.name} paused`,
       });
       await reloadForRep(data.targetUser.id);
+    } else {
+      toast({
+        tone: "danger",
+        title: "Update failed",
+        description: "Could not change meeting type status.",
+      });
     }
   };
 
   const handleDelete = async (mt: MeetingTypeDTO) => {
+    if (
+      !window.confirm(
+        `Delete "${mt.name}"? (If bookings already exist, it will be deactivated instead.)`,
+      )
+    ) {
+      return;
+    }
     const res = await fetch(`/api/meeting-types/${encodeURIComponent(mt.id)}`, {
       method: "DELETE",
     });
@@ -327,8 +340,12 @@ export function MeetingTypesManager({
     await reloadForRep(data.targetUser.id);
   };
 
-  const activeUsername = data.targetUser.username || username || "your-username";
-  const publicProfileUrl = `${origin}/meet/${activeUsername}`;
+  const savedUsername = (data.targetUser.username || "").trim();
+  const hasSavedUsername = savedUsername.length > 0;
+  const activeUsername = savedUsername || username.trim() || "set-username-first";
+  const publicProfileUrl = hasSavedUsername
+    ? `${origin}/meet/${savedUsername}`
+    : "";
 
   return (
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
@@ -519,7 +536,9 @@ export function MeetingTypesManager({
                         </h2>
                       </div>
                       <div className="mt-0.5 truncate font-mono text-[11px] text-fg-tertiary">
-                        /meet/{activeUsername}/{mt.slug}
+                        {hasSavedUsername
+                          ? `/meet/${savedUsername}/${mt.slug}`
+                          : "Save your public username above to activate this link"}
                       </div>
                     </div>
 
@@ -572,6 +591,7 @@ export function MeetingTypesManager({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    disabled={!hasSavedUsername}
                     className="gap-1.5 text-xs"
                     onClick={() => copyText(mt.id, liveUrl, `${mt.name} link`)}
                   >
@@ -586,6 +606,7 @@ export function MeetingTypesManager({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    disabled={!hasSavedUsername}
                     className="gap-1.5 text-xs"
                     onClick={() => {
                       setEmbedTarget(mt);
@@ -595,12 +616,18 @@ export function MeetingTypesManager({
                     <Code2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Embed
                   </Button>
-                  <Button asChild size="sm" variant="ghost" className="gap-1 text-xs">
-                    <Link href={`/meet/${activeUsername}/${mt.slug}`} target="_blank">
-                      Open
-                      <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
-                    </Link>
-                  </Button>
+                  {hasSavedUsername ? (
+                    <Button asChild size="sm" variant="ghost" className="gap-1 text-xs">
+                      <Link href={`/meet/${savedUsername}/${mt.slug}`} target="_blank">
+                        Open
+                        <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" size="sm" variant="ghost" disabled className="gap-1 text-xs">
+                      Set username
+                    </Button>
+                  )}
                   <div className="ml-auto flex items-center gap-1">
                     <Button
                       type="button"

@@ -170,11 +170,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone={data.showRatePct !== null && data.showRatePct >= 75 ? "positive" : "neutral"}
             footnote="completed vs no-show"
             accentTone="success"
-            sparkline={
-              data.showRatePct !== null
-                ? [0, 0, 0, 0, 0, 0, Math.round(data.showRatePct)]
-                : [0, 0, 0, 0, 0, 0, 0]
-            }
             icon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -184,7 +179,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone={data.bookingsThisWeek > 0 ? "positive" : "neutral"}
             footnote="last 7 days"
             accentTone="accent"
-            sparkline={data.weeklyBuckets.map((b) => b.count)}
+            sparkline={weeklyTotal > 0 ? data.weeklyBuckets.map((b) => b.count) : undefined}
             icon={<CalendarCheck2 className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -194,15 +189,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone="neutral"
             footnote={data.orgName}
             accentTone="live"
-            sparkline={[
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-              data.liveCampaignCount,
-            ]}
             icon={<Layers className="h-4 w-4" strokeWidth={1.5} />}
           />
           <KpiCard
@@ -212,11 +198,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             deltaTone="neutral"
             footnote="last 30 days"
             accentTone="warning"
-            sparkline={
-              data.avgLeadTimeDays !== null
-                ? [0, 0, 0, 0, 0, 0, Number(data.avgLeadTimeDays.toFixed(1))]
-                : [0, 0, 0, 0, 0, 0, 0]
-            }
             icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
           />
         </div>
@@ -404,8 +385,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle>MoMs awaiting approval</CardTitle>
-                  <Badge variant={data.pendingMoms.length > 0 ? "warning" : "success"}>
-                    {data.pendingMoms.length} pending
+                  <Badge variant={data.pendingMomsCount > 0 ? "warning" : "success"}>
+                    {data.pendingMomsCount} pending
                   </Badge>
                 </div>
                 <CardDescription>AI-drafted minutes linked to meeting recordings</CardDescription>
@@ -449,7 +430,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                         </div>
                       </div>
                       <Button asChild size="sm" variant="secondary" className="h-8 text-xs">
-                        <Link href="/meetings">Review</Link>
+                        <Link href={`/meetings?bookingId=${mom.bookingId}`}>Review</Link>
                       </Button>
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs text-fg-secondary">{mom.summary}</p>
@@ -495,9 +476,10 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                 </div>
               ) : (
                 data.overdueFollowUps.map((item) => (
-                  <div
+                  <Link
                     key={item.id}
-                    className="flex items-start justify-between gap-3 rounded-control border border-border-subtle bg-muted/40 p-3"
+                    href={`/meetings?bookingId=${item.bookingId}`}
+                    className="flex items-start justify-between gap-3 rounded-control border border-border-subtle bg-muted/40 p-3 transition-colors hover:border-border-default hover:bg-subtle/50"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-fg-primary">{item.title}</p>
@@ -510,7 +492,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                     <Badge variant="danger" className="shrink-0 font-mono text-[10px]">
                       {item.dueLabel}
                     </Badge>
-                  </div>
+                  </Link>
                 ))
               )}
             </CardContent>

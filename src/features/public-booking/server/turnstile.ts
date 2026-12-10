@@ -19,10 +19,13 @@ export async function verifyTurnstileToken(params: {
   token?: string | null;
   remoteIp?: string;
   secretKey?: string;
+  siteKey?: string;
   fetchImpl?: typeof fetch;
 }): Promise<TurnstileVerifyResult> {
   const secret = (params.secretKey ?? process.env.TURNSTILE_SECRET_KEY)?.trim();
-  if (!secret) {
+  const siteKey = (params.siteKey ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)?.trim();
+  // Require BOTH secret and siteKey (unless caller explicitly supplied secretKey in unit tests)
+  if (!secret || (!params.secretKey && !siteKey)) {
     return { ok: true, bypassed: true };
   }
 

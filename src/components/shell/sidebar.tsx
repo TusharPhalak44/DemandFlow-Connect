@@ -66,7 +66,9 @@ const CLIENT_VIEWER_NAV: NavItem[] = [
 ];
 
 const SYSTEM_NAV: NavItem[] = [
-  { label: "Design System", href: "/design-system", icon: Palette },
+  ...(process.env.NODE_ENV !== "production"
+    ? [{ label: "Design System", href: "/design-system", icon: Palette }]
+    : []),
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -129,9 +131,13 @@ export function Sidebar({
 
   const surfaceNav: NavItem[] = [
     { label: "Client Portal", href: "/portal", icon: Shield },
-    { label: "Agent Slot Picker", href: agentBookingHref, icon: CalendarClock },
+    ...(agentBookingHref !== "/agent"
+      ? [{ label: "Agent Slot Picker", href: agentBookingHref, icon: CalendarClock }]
+      : []),
     { label: "Meeting Types", href: "/settings/meeting-types", icon: Globe },
-    { label: "Public Booking", href: publicBookingHref, icon: Globe },
+    ...(publicBookingHref !== "/settings/meeting-types"
+      ? [{ label: "Public Booking", href: publicBookingHref, icon: Globe }]
+      : []),
   ];
 
   const isCompact = collapsed && !mobile;
@@ -316,10 +322,10 @@ export function Sidebar({
         <div className={cn("flex items-center gap-2", isCompact ? "flex-col" : "justify-between")}>
           <div className={cn("flex min-w-0 items-center gap-2.5 px-1", isCompact && "px-0")}>
             <Avatar
-              name={user?.name ?? "Tushar Rao"}
+              name={user?.name ?? "Guest"}
               colorId={user?.avatarColor ?? 1}
               size="sm"
-              online
+              online={Boolean(user)}
             />
             {!isCompact && (
               <div className="min-w-0">

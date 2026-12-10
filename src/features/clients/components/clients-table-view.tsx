@@ -353,56 +353,72 @@ export function ClientsTableView({
         </div>
       </div>
 
-      <DataTable
-        data={visibleClients}
-        columns={columns}
-        searchPlaceholder="Search by 4-digit code (e.g. 1010) or client name…"
-        searchFilter={(r, q) =>
-          r.code.toLowerCase().includes(q) ||
-          r.name.toLowerCase().includes(q) ||
-          r.industry.toLowerCase().includes(q)
-        }
-        filterLabel="Status"
-        filterOptions={[
-          { value: "ACTIVE", label: "Active" },
-          { value: "ONBOARDING", label: "Onboarding" },
-          { value: "PAUSED", label: "Paused" },
-          ...(showArchived ? [{ value: "ARCHIVED", label: "Archived" }] : []),
-        ]}
-        filterPredicate={(r, f) => r.status === f}
-        rowActions={(r) => (
-          <div className="flex items-center gap-1">
-            <Button asChild size="sm" variant="ghost" className="h-7 gap-1 text-xs">
-              <Link href={`/clients/${r.id}`}>
-                Open
-                <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
-              </Link>
-            </Button>
-            {r.canEdit && !r.archivedAt && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Archive ${r.name}`}
-                onClick={() => handleArchive(r)}
-                className="h-7 px-2 text-xs text-fg-tertiary hover:text-warning"
-              >
-                <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
+      {visibleClients.length === 0 ? (
+        <div className="rounded-card border border-border-subtle bg-surface p-8 text-center">
+          <p className="text-sm font-semibold text-fg-primary">No clients yet</p>
+          <p className="mt-1 text-xs text-fg-secondary">
+            Create your first client workspace to organize campaigns, contacts, and Client Portal reporting.
+          </p>
+          {canCreate && (
+            <div className="mt-4">
+              <Button size="sm" onClick={() => setDialogOpen(true)}>
+                Create first client
               </Button>
-            )}
-            {r.canEdit && r.archivedAt && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Restore ${r.name}`}
-                onClick={() => handleRestore(r)}
-                className="h-7 px-2 text-xs text-fg-tertiary hover:text-success"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <DataTable
+          data={visibleClients}
+          columns={columns}
+          searchPlaceholder="Search by 4-digit code or client name…"
+          searchFilter={(r, q) =>
+            r.code.toLowerCase().includes(q) ||
+            r.name.toLowerCase().includes(q) ||
+            r.industry.toLowerCase().includes(q)
+          }
+          filterLabel="Status"
+          filterOptions={[
+            { value: "ACTIVE", label: "Active" },
+            { value: "ONBOARDING", label: "Onboarding" },
+            { value: "PAUSED", label: "Paused" },
+            ...(showArchived ? [{ value: "ARCHIVED", label: "Archived" }] : []),
+          ]}
+          filterPredicate={(r, f) => r.status === f}
+          rowActions={(r) => (
+            <div className="flex items-center gap-1">
+              <Button asChild size="sm" variant="ghost" className="h-7 gap-1 text-xs">
+                <Link href={`/clients/${r.id}`}>
+                  Open
+                  <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+                </Link>
               </Button>
-            )}
-          </div>
-        )}
-      />
+              {r.canEdit && !r.archivedAt && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Archive ${r.name}`}
+                  onClick={() => handleArchive(r)}
+                  className="h-7 px-2 text-xs text-fg-tertiary hover:text-warning"
+                >
+                  <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
+              )}
+              {r.canEdit && r.archivedAt && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Restore ${r.name}`}
+                  onClick={() => handleRestore(r)}
+                  className="h-7 px-2 text-xs text-fg-tertiary hover:text-success"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
+              )}
+            </div>
+          )}
+        />
+      )}
     </PageTransition>
   );
 }

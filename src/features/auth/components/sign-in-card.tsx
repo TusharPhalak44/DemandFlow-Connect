@@ -35,11 +35,13 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   AccountDisabled:
     "This account has been disabled. Contact a TaRaj Global workspace admin to restore access.",
   AccessDenied:
-    "Access denied. Only invited workspace members can sign in.",
+    "Access denied. Ensure your email is invited in Settings → Team. If Google OAuth is in Testing mode, your Gmail must also be allowlisted as a GCP test user.",
+  OAuthCallbackError:
+    "Google sign-in could not be completed. If Google OAuth is in Testing mode, ask an admin to allowlist your Google account or publish the OAuth consent screen.",
   OAuthAccountNotLinked:
     "This email is already registered with a different sign-in method. Try signing in with your work email.",
   Configuration:
-    "Authentication is temporarily misconfigured on the server. Check the server logs and Auth.js environment variables.",
+    "Authentication is temporarily misconfigured on the server. Contact your workspace administrator.",
 };
 
 export function SignInCard({
@@ -87,7 +89,7 @@ export function SignInCard({
       });
       setLoadingKey(null);
       if (res?.error) {
-        setErrorMessage("Could not send magic link. Verify RESEND_API_KEY configuration.");
+        setErrorMessage("Could not send magic link right now. Please try Google Workspace sign-in or contact your admin.");
       } else {
         setStatusMessage(`Magic link sent to ${trimmed}. Check your inbox to sign in.`);
       }
@@ -99,7 +101,7 @@ export function SignInCard({
       return;
     }
 
-    setErrorMessage("Email magic link requires RESEND_API_KEY in .env.");
+    setErrorMessage("Email magic links are paused while email delivery setup is pending. Use Google Workspace sign-in above.");
   };
 
   const handleDevSignIn = async (targetEmail: string) => {
@@ -124,9 +126,11 @@ export function SignInCard({
         <BrandWordmark iconSize={26} />
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-            <Link href="/design-system">Design System</Link>
-          </Button>
+          {devLoginEnabled && (
+            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+              <Link href="/design-system">Design System</Link>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -176,7 +180,7 @@ export function SignInCard({
                 <span>
                   {googleEnabled
                     ? "Continue with Google Workspace"
-                    : "Google Workspace (set AUTH_GOOGLE_ID)"}
+                    : "Google Workspace sign-in (pending setup)"}
                 </span>
               </Button>
             </div>
@@ -189,25 +193,34 @@ export function SignInCard({
             </div>
 
             {/* Magic Link / Email Form */}
-            <form onSubmit={handleEmailSubmit} className="space-y-3">
-              <Input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@tarajglobal.io"
-                leadingIcon={<Mail className="h-4 w-4" strokeWidth={1.5} />}
-                aria-label="Work email"
-              />
-              <Button
-                type="submit"
-                className="w-full gap-1.5"
-                loading={loadingKey === "email" || (email !== "" && loadingKey === email)}
-              >
-                <span>{resendEnabled ? "Send magic link" : "Continue with email"}</span>
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </Button>
-            </form>
+            {resendEnabled || devLoginEnabled ? (
+              <form onSubmit={handleEmailSubmit} className="space-y-3">
+                <Input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@tarajglobal.io"
+                  leadingIcon={<Mail className="h-4 w-4" strokeWidth={1.5} />}
+                  aria-label="Work email"
+                />
+                <Button
+                  type="submit"
+                  className="w-full gap-1.5"
+                  loading={
+                    loadingKey === "email" ||
+                    (email.trim() !== "" && loadingKey === email.trim().toLowerCase())
+                  }
+                >
+                  <span>{resendEnabled ? "Send magic link" : "Continue with email"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </Button>
+              </form>
+            ) : (
+              <div className="rounded-control border border-border-subtle bg-subtle/40 px-3 py-2.5 text-center text-xs text-fg-secondary">
+                Email magic links are paused while transactional email setup is pending. Sign in with Google Workspace above.
+              </div>
+            )}
 
             {statusMessage && (
               <div className="mt-3 rounded-control border border-success-border bg-success-soft px-3 py-2 text-xs text-success">

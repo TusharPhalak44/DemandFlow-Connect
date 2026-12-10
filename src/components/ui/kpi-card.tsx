@@ -9,7 +9,7 @@ export interface KpiCardProps {
   delta: string;
   deltaTone?: "positive" | "negative" | "neutral";
   footnote?: string;
-  sparkline: number[];
+  sparkline?: number[];
   accentTone?: "accent" | "success" | "live" | "warning";
   icon?: React.ReactNode;
   className?: string;
@@ -50,7 +50,7 @@ export function KpiCard({
 }: KpiCardProps) {
   const gradientId = React.useId();
   const { line, area } = React.useMemo(
-    () => buildSparklinePaths(sparkline, 112, 34),
+    () => buildSparklinePaths(sparkline ?? [], 112, 34),
     [sparkline],
   );
 
@@ -79,22 +79,22 @@ export function KpiCard({
           {value}
         </div>
 
-        <svg
-          width="96"
-          height="30"
-          viewBox="0 0 112 34"
-          fill="none"
-          aria-hidden="true"
-          className={cn("shrink-0 overflow-visible", strokeClass)}
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {area && <path d={area} fill={`url(#${gradientId})`} />}
-          {line && (
+        {line && (
+          <svg
+            width="96"
+            height="30"
+            viewBox="0 0 112 34"
+            fill="none"
+            aria-hidden="true"
+            className={cn("shrink-0 overflow-visible", strokeClass)}
+          >
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {area && <path d={area} fill={`url(#${gradientId})`} />}
             <path
               d={line}
               stroke="currentColor"
@@ -102,8 +102,8 @@ export function KpiCard({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          )}
-        </svg>
+          </svg>
+        )}
       </div>
 
       <div className="mt-3 flex items-center gap-2 whitespace-nowrap">

@@ -793,12 +793,16 @@ export async function stopBookingRecording(params: {
   return { stopped: true, recording: updated };
   }
 
-  // Local dev storage path: persist file (or lightweight metadata artifact) under ./storage/recordings
+  // Local dev storage path: persist file under ./storage/recordings ONLY when FS is writable (never crash with EROFS on serverless)
+  const isServerless = Boolean(process.env.VERCEL);
   const storageKey =
     rec.storageKey ??
     `recordings/${caller.booking.orgId}/${caller.booking.id}/${rec.id}.webm`;
-  const absPath = path.resolve(process.cwd(), "storage", storageKey);
-  await fs.mkdir(path.dirname(absPath), { recursive: true });
+  let persistedStorageKey: string | null = null;
+  let persistedSizeBytes = 0;
+  let persistedMimeType = "application/json";
+  let storagePending = false;
+
   const payload =
     params.localBlob && params.localBlob.length > 0
       ? params.localBlob
@@ -811,28 +815,50 @@ export async function stopBookingRecording(params: {
               startedAt: rec.startedAt.toISOString(),
               endedAt: now.toISOString(),
               durationSec: computedDuration,
-              note: "Local dev recording artifact (configure S3_* env vars for LiveKit Egress MP4 upload).",
+              note: "Recording metadata artifact (configure S3 recording storage for LiveKit Cloud Egress MP4 upload).",
             },
             null,
             2,
           ),
           "utf8",
         );
-  await fs.writeFile(absPath, payload);
+
+  if (!isServerless) {
+    try {
+      const absPath = path.resolve(process.cwd(), "storage", storageKey);
+      await fs.mkdir(path.dirname(absPath), { recursive: true });
+      await fs.writeFile(absPath, payload);
+      persistedStorageKey = storageKey;
+      persistedSizeBytes = payload.length;
+      persistedMimeType =
+        params.localBlob && params.localBlob.length > 0
+          ? "video/webm"
+          : "application/json";
+    } catch (fsErr) {
+      const code = (fsErr as NodeJS.ErrnoException)?.code;
+      if (code === "EROFS" || code === "EACCES" || code === "EPERM") {
+        storagePending = true;
+      } else {
+        throw fsErr;
+      }
+    }
+  } else {
+    storagePending = true;
+  }
 
   const updated = await prisma.meetingRecording.update({
     where: { id: rec.id },
     data: {
-      storageKey,
+      storageKey: persistedStorageKey,
       status: RecordingStatus.READY,
       endedAt: now,
       durationSec: computedDuration,
-      sizeBytes: payload.length,
-      mimeType:
-        params.localBlob && params.localBlob.length > 0
-          ? "video/webm"
-          : "application/json",
-      playbackUrl: `/api/recordings/${rec.id}/download`,
+      sizeBytes: persistedSizeBytes,
+      mimeType: persistedMimeType,
+      playbackUrl: persistedStorageKey ? `/api/recordings/${rec.id}/download` : null,
+      lastError: storagePending
+        ? "Cloud recording storage (S3) is pending setup; session metadata saved."
+        : null,
       transcriptStatus: "READY_FOR_TRANSCRIPTION",
     },
   });
@@ -848,6 +874,7 @@ export async function stopBookingRecording(params: {
         bookingId: caller.booking.id,
         durationSec: computedDuration,
         transcriptStatus: updated.transcriptStatus,
+        storagePending,
       },
     },
   });
@@ -860,7 +887,14 @@ export async function stopBookingRecording(params: {
     }).catch(() => null);
   }
 
-  return { stopped: true, recording: updated };
+  return {
+    stopped: true,
+    recording: updated,
+    storagePending,
+    notice: storagePending
+      ? "Recording session saved, but cloud video storage (S3) is pending setup. Configure S3 keys in Settings → Integrations for MP4 playback."
+      : null,
+  };
 }
 
 export async function recordRoomSessionEvent(params: {

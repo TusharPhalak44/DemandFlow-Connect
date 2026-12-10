@@ -37,7 +37,7 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { AnimatedTabs } from "@/components/ui/tabs";
 import { Sheet } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/toast";
 import { KpiCardSkeleton, TimelineSkeleton } from "@/components/ui/skeleton";
@@ -707,7 +707,9 @@ export function DesignSystemShowcase() {
                         New URL: /book/1010-02-p8w4k
                       </div>
                       <div className="mt-5 flex justify-end gap-2">
-                        <Button variant="ghost" size="sm">Cancel</Button>
+                        <DialogClose asChild>
+                          <Button variant="ghost" size="sm">Cancel</Button>
+                        </DialogClose>
                         <Button
                           size="sm"
                           onClick={() =>

@@ -32,10 +32,12 @@ export function CalendarIntegrationsCard({
   currentUserId,
   oauthConfigured,
   connections,
+  calendarNotice,
 }: {
   currentUserId: string;
   oauthConfigured: boolean;
   connections: CalendarConnectionItem[];
+  calendarNotice?: { tone: "success" | "danger"; message: string } | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -97,6 +99,12 @@ export function CalendarIntegrationsCard({
                   if (res.ok) {
                     toast({ tone: "warning", title: "Google Calendar disconnected" });
                     router.refresh();
+                  } else {
+                    toast({
+                      tone: "danger",
+                      title: "Disconnect failed",
+                      description: res.error ?? "Could not disconnect Google Calendar.",
+                    });
                   }
                 }}
               >
@@ -106,27 +114,56 @@ export function CalendarIntegrationsCard({
             </>
           )}
 
-          {(!mine || mine.status !== "CONNECTED") && (
-            <Button
-              asChild
-              size="sm"
-              variant={mine?.status === "REVOKED" ? "destructive" : "primary"}
-              className="gap-1.5"
-            >
-              <a href="/api/integrations/google/connect">
+          {(!mine || mine.status !== "CONNECTED") &&
+            (oauthConfigured ? (
+              <Button
+                asChild
+                size="sm"
+                variant={mine?.status === "REVOKED" ? "destructive" : "primary"}
+                className="gap-1.5"
+              >
+                <a href="/api/integrations/google/connect">
+                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  {mine?.status === "REVOKED"
+                    ? "Reconnect Google Calendar"
+                    : "Connect Google Calendar"}
+                </a>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled
+                className="gap-1.5"
+              >
                 <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {mine?.status === "REVOKED"
-                  ? "Reconnect Google Calendar"
-                  : oauthConfigured
-                    ? "Connect Google Calendar"
-                    : "Connect Google (configure env)"}
-              </a>
-            </Button>
-          )}
+                Google Calendar (Pending setup)
+              </Button>
+            ))}
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3">
+        {calendarNotice && (
+          <div
+            role="status"
+            className={
+              calendarNotice.tone === "success"
+                ? "rounded-control border border-success-border bg-success-soft p-3 text-xs text-success"
+                : "rounded-control border border-danger-border bg-danger-soft p-3 text-xs text-danger"
+            }
+          >
+            {calendarNotice.message}
+          </div>
+        )}
+
+        {!oauthConfigured && (
+          <div className="rounded-control border border-warning-border bg-warning-soft/60 p-3 text-xs text-warning">
+            Google Calendar OAuth credentials are pending setup. Scheduling continues using working hours and DemandFlow bookings until Google Calendar API and OAuth keys are enabled.
+          </div>
+        )}
+
         {mine?.status === "REVOKED" && (
           <div className="flex items-start gap-2.5 rounded-control border border-danger-border bg-danger-soft p-3 text-xs text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
