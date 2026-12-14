@@ -276,7 +276,7 @@ export function BookingDetailSheet({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-canvas/70 backdrop-blur-xs" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="surface-glass fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-lg flex-col border-l border-border-default shadow-2xl focus:outline-none"
+          className="surface-glass fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-lg flex-col border-l border-border-default focus:outline-none"
         >
           {/* Sheet Header */}
           <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">

@@ -5,13 +5,22 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Command } from "cmdk";
 import {
+  BarChart3,
+  Briefcase,
   Building2,
+  Calendar,
   CalendarClock,
+  CheckSquare,
+  ExternalLink,
   Globe,
+  Headphones,
+  LayoutDashboard,
   Megaphone,
   Moon,
-  Plus,
+  Palette,
   Search,
+  Settings,
+  Shield,
   Sun,
   User,
   Video,
@@ -22,6 +31,8 @@ import { SPRING_OVERLAY } from "@/components/motion/primitives";
 export interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  publicBookingHref?: string;
+  agentBookingHref?: string;
 }
 
 interface LiveSearchPayload {
@@ -58,7 +69,12 @@ interface LiveSearchPayload {
   }>;
 }
 
-export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+  publicBookingHref,
+  agentBookingHref,
+}: CommandPaletteProps) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [data, setData] = React.useState<LiveSearchPayload | null>(null);
@@ -148,58 +164,115 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 </Command.Empty>
 
                 <Command.Group
-                  heading="Quick Actions"
-                  className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-fg-tertiary [&_[cmdk-group-heading]]:uppercase"
+                  heading="Pages & Navigation"
+                  className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-fg-secondary [&_[cmdk-group-heading]]:uppercase"
                 >
                   {!isClientViewer && (
                     <>
+                      {[
+                        { label: "Dashboard", value: "Dashboard home overview kpi", href: "/", icon: LayoutDashboard },
+                        { label: "Agent Desk", value: "Agent Desk sdr booking campaigns", href: "/agent", icon: Headphones },
+                        { label: "Sales Portal", value: "Sales Portal pipeline deals contacts", href: "/sales", icon: Briefcase },
+                        { label: "Clients", value: "Clients list directory accounts", href: "/clients", icon: Building2 },
+                        { label: "Campaigns", value: "Campaigns builder desks booking links", href: "/campaigns", icon: Megaphone },
+                        { label: "Calendar", value: "Calendar master schedule day week month", href: "/calendar", icon: Calendar },
+                        { label: "Meetings", value: "Meetings video rooms live calls recordings", href: "/meetings", icon: Video },
+                        { label: "Follow-ups", value: "Follow-ups action items minutes mom", href: "/follow-ups", icon: CheckSquare },
+                        { label: "Reports", value: "Reports analytics show rate conversion csv", href: "/reports", icon: BarChart3 },
+                        {
+                          label: "Client Portal",
+                          value: "Client Portal white-label viewer external",
+                          href: "/portal",
+                          icon: Shield,
+                          external: true,
+                        },
+                        {
+                          label: "Agent Slot Picker",
+                          value: "Agent Slot Picker book slot live campaign",
+                          href: agentBookingHref ?? "/agent",
+                          icon: CalendarClock,
+                        },
+                        {
+                          label: "Meeting Types",
+                          value: "Meeting Types public booking links embed",
+                          href: "/settings/meeting-types",
+                          icon: Globe,
+                        },
+                        {
+                          label: "Public Booking",
+                          value: "Public Booking external scheduling link meet",
+                          href: data?.publicBookingHref ?? publicBookingHref ?? "/settings/meeting-types",
+                          icon: Globe,
+                          external: true,
+                        },
+                        { label: "Settings", value: "Settings team integrations privacy audit", href: "/settings", icon: Settings },
+                        {
+                          label: "Appearance & Dock Settings",
+                          value: "Appearance palette theme colour dock magnification",
+                          href: "/settings?tab=appearance",
+                          icon: Palette,
+                        },
+                        { label: "Design System", value: "Design System tokens components showcase", href: "/design-system", icon: Palette },
+                      ].map((page) => {
+                        const PageIcon = page.icon;
+                        return (
+                          <Command.Item
+                            key={page.label}
+                            value={page.value}
+                            onSelect={() =>
+                              runAction(() => {
+                                if (page.external) {
+                                  window.open(page.href, "_blank", "noopener,noreferrer");
+                                } else {
+                                  router.push(page.href);
+                                }
+                              })
+                            }
+                            className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <PageIcon className="h-4 w-4 text-accent" strokeWidth={1.6} />
+                              <span>{page.label}</span>
+                            </span>
+                            {page.external && (
+                              <ExternalLink className="h-3.5 w-3.5 text-fg-secondary" strokeWidth={1.5} />
+                            )}
+                          </Command.Item>
+                        );
+                      })}
+                    </>
+                  )}
+
+                  {isClientViewer && (
+                    <>
                       <Command.Item
-                        value="Open Agent Desk dashboard my campaigns today bookings"
-                        onSelect={() => runAction(() => router.push("/agent"))}
+                        value="Client Portal campaigns bookings mom"
+                        onSelect={() => runAction(() => router.push("/portal"))}
                         className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
                       >
                         <span className="flex items-center gap-2.5">
-                          <CalendarClock className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                          <span>Open Agent Desk</span>
+                          <Shield className="h-4 w-4 text-accent" strokeWidth={1.6} />
+                          <span>Client Portal</span>
                         </span>
                       </Command.Item>
-
                       <Command.Item
-                        value="Open video meetings rooms live calls recordings"
+                        value="Meetings video rooms"
                         onSelect={() => runAction(() => router.push("/meetings"))}
                         className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
                       >
                         <span className="flex items-center gap-2.5">
-                          <Video className="h-4 w-4 text-live" strokeWidth={1.5} />
-                          <span>Open Video Meetings</span>
+                          <Video className="h-4 w-4 text-accent" strokeWidth={1.6} />
+                          <span>Meetings</span>
                         </span>
                       </Command.Item>
-
                       <Command.Item
-                        value="Campaigns create builder manage"
-                        onSelect={() => runAction(() => router.push("/campaigns"))}
+                        value="Reports analytics"
+                        onSelect={() => runAction(() => router.push("/reports"))}
                         className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
                       >
                         <span className="flex items-center gap-2.5">
-                          <Plus className="h-4 w-4 text-fg-tertiary" strokeWidth={1.5} />
-                          <span>Manage Campaigns</span>
-                        </span>
-                      </Command.Item>
-
-                      <Command.Item
-                        value="Open public booking page meeting types scheduling link"
-                        onSelect={() =>
-                          runAction(() =>
-                            router.push(
-                              data?.publicBookingHref ?? "/settings/meeting-types",
-                            ),
-                          )
-                        }
-                        className="flex cursor-pointer items-center justify-between rounded-control px-2.5 py-2 text-sm text-fg-secondary transition-colors data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg-primary"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Globe className="h-4 w-4 text-fg-tertiary" strokeWidth={1.5} />
-                          <span>My Public Booking Page</span>
+                          <BarChart3 className="h-4 w-4 text-accent" strokeWidth={1.6} />
+                          <span>Reports</span>
                         </span>
                       </Command.Item>
                     </>
@@ -212,13 +285,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   >
                     <span className="flex items-center gap-2.5">
                       {theme === "dark" ? (
-                        <Sun className="h-4 w-4 text-fg-tertiary" strokeWidth={1.5} />
+                        <Sun className="h-4 w-4 text-fg-secondary" strokeWidth={1.5} />
                       ) : (
-                        <Moon className="h-4 w-4 text-fg-tertiary" strokeWidth={1.5} />
+                        <Moon className="h-4 w-4 text-fg-secondary" strokeWidth={1.5} />
                       )}
                       <span>Switch to {theme === "dark" ? "Light" : "Dark"} mode</span>
                     </span>
-                    <kbd className="rounded-sm border border-border-subtle bg-muted px-1.5 py-0.5 font-mono text-[10px] text-fg-tertiary">
+                    <kbd className="rounded-sm border border-border-subtle bg-surface px-1.5 py-0.5 text-[10px] text-fg-secondary">
                       T
                     </kbd>
                   </Command.Item>
@@ -347,9 +420,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 )}
               </Command.List>
 
-              <div className="flex items-center justify-between border-t border-border-subtle px-4 py-2 text-[11px] text-fg-tertiary">
+              <div className="flex items-center justify-between border-t border-border-subtle px-4 py-2 text-xs text-fg-secondary">
                 <span>Navigate with ↑ ↓ · Enter to jump</span>
-                <span className="font-mono">DemandFlow Connect</span>
+                <span className="font-medium">DemandFlow Connect</span>
               </div>
             </Command>
           </motion.div>

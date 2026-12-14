@@ -51,7 +51,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-xl font-semibold tracking-[-0.02em] text-fg-primary">
+              <h1 className="min-w-0 break-words text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
                 {data.client.portalTitle}
               </h1>
               <Badge variant="neutral" className="text-[10px]">
@@ -97,7 +97,7 @@ export function ClientPortalView({ data }: { data: PortalData }) {
       </div>
 
       {/* Client-Scoped KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Active Campaigns"
           value={String(data.campaigns.length)}

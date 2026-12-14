@@ -7,7 +7,6 @@ import { Reorder } from "framer-motion";
 import {
   Archive,
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   CalendarClock,
   Check,
@@ -402,14 +401,20 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="-ml-2 h-8 gap-1.5 text-xs">
-              <Link href={`/clients/${campaign.clientId}`}>
-                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {campaign.clientCode} · {campaign.clientName}
-              </Link>
-            </Button>
-          </div>
+          <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-fg-secondary">
+            <Link href="/campaigns" className="font-medium transition-colors hover:text-accent">
+              Campaigns
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              href={`/clients/${campaign.clientId}`}
+              className="font-medium transition-colors hover:text-accent"
+            >
+              {campaign.clientName}
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-medium text-fg-primary">{name}</span>
+          </nav>
 
           <div className="flex flex-wrap items-center gap-2">
             <CampaignBadge code={campaign.code} colorId={colorId} />
@@ -419,7 +424,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
             />
             {!canEdit && <Badge variant="neutral">Read-only</Badge>}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-2 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             {name}
           </h1>
         </div>
@@ -636,7 +641,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                       />
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-fg-primary">{u.name}</div>
-                        <div className="truncate font-mono text-[11px] text-fg-tertiary">{u.email}</div>
+                        <div className="truncate text-xs text-fg-secondary">{u.email}</div>
                       </div>
                     </label>
                     {assigned && (
@@ -654,7 +659,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                               [u.id]: Math.max(1, Math.min(10, Number(e.target.value) || 1)),
                             }))
                           }
-                          className="h-8 w-14 rounded-control border border-border-default bg-surface px-2 font-mono text-xs text-fg-primary tabular-nums"
+                          className="surface-neu-inset h-8 w-14 rounded-control border border-border-subtle px-2 text-xs text-fg-primary tabular-nums focus:border-accent focus:outline-none"
                         />
                       </div>
                     )}
@@ -704,7 +709,7 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                       />
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-fg-primary">{u.name}</div>
-                        <div className="truncate font-mono text-[11px] text-fg-tertiary">{u.email}</div>
+                        <div className="truncate text-xs text-fg-secondary">{u.email}</div>
                       </div>
                     </div>
                     <Badge variant="neutral" className="text-[10px]">{u.role}</Badge>

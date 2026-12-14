@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Database, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Bell, Database, Palette, Plug, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { PageTransition } from "@/components/motion/primitives";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { useTheme } from "@/components/providers/theme-provider";
+import { AnimatedTabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { AppearanceSettingsTab } from "./appearance-settings-tab";
 import { APP_ROLES, ROLE_META, type AppRole } from "@/features/auth/lib/roles";
 import type { AuditLogEntry, TeamUserRecord } from "@/features/team/lib/types";
 import {
@@ -45,7 +46,10 @@ export interface TeamManagementProps {
   integrationsStatus: IntegrationStatusItem[];
   privacyUsage: OrgPrivacyUsageData;
   notificationSettings: NotificationSettingsDTO;
+  initialTab?: string;
 }
+
+type SettingsTabKey = "team" | "integrations" | "privacy" | "appearance" | "audit";
 
 export function TeamManagement({
   currentUserId,
@@ -57,9 +61,25 @@ export function TeamManagement({
   integrationsStatus,
   privacyUsage,
   notificationSettings,
+  initialTab,
 }: TeamManagementProps) {
-  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
+
+  const resolveInitialTab = (): SettingsTabKey => {
+    if (
+      initialTab === "team" ||
+      initialTab === "integrations" ||
+      initialTab === "privacy" ||
+      initialTab === "appearance" ||
+      initialTab === "audit"
+    ) {
+      return initialTab;
+    }
+    if (calendarNotice) return "integrations";
+    return "team";
+  };
+
+  const [activeTab, setActiveTab] = React.useState<SettingsTabKey>(resolveInitialTab);
 
   const [users, setUsers] = React.useState<TeamUserRecord[]>(initialUsers);
   const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>(initialAuditLogs);
@@ -265,7 +285,7 @@ export function TeamManagement({
               PostgreSQL · Prisma
             </Badge>
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-2 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Settings &amp; Team
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
@@ -352,33 +372,74 @@ export function TeamManagement({
         </Dialog>
       </div>
 
-      {/* Team Members DataTable */}
-      <DataTable
-        data={users}
-        columns={columns}
-        searchPlaceholder="Search members by name or email…"
-        searchFilter={(row, q) =>
-          row.name.toLowerCase().includes(q) ||
-          row.email.toLowerCase().includes(q) ||
-          row.role.toLowerCase().includes(q)
-        }
-        filterLabel="Role"
-        filterOptions={APP_ROLES.map((r) => ({ value: r, label: ROLE_META[r].shortLabel }))}
-        filterPredicate={(row, filter) => row.role === filter}
-        rowActions={(row) => (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={row.id === currentUserId || busyUserId === row.id}
-            aria-label={`Remove ${row.name}`}
-            onClick={() => setConfirmRemoveUser(row)}
-            className="h-8 gap-1 text-xs text-fg-tertiary hover:text-danger"
-          >
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-            Remove
-          </Button>
-        )}
-      />
+      {/* Settings Navigation Tabs */}
+      <div className="max-w-full overflow-x-auto pb-1">
+        <AnimatedTabs
+          layoutGroupId="settings-section-tabs"
+          value={activeTab}
+          onChange={(v) => setActiveTab(v as SettingsTabKey)}
+          items={[
+            {
+              value: "team",
+              label: "Team",
+              count: users.length,
+              icon: <Users className="h-3.5 w-3.5" strokeWidth={1.6} />,
+            },
+            {
+              value: "integrations",
+              label: "Integrations",
+              count: integrationsStatus.length,
+              icon: <Plug className="h-3.5 w-3.5" strokeWidth={1.6} />,
+            },
+            {
+              value: "privacy",
+              label: "Privacy & Alerts",
+              icon: <Bell className="h-3.5 w-3.5" strokeWidth={1.6} />,
+            },
+            {
+              value: "appearance",
+              label: "Appearance",
+              icon: <Palette className="h-3.5 w-3.5" strokeWidth={1.6} />,
+            },
+            {
+              value: "audit",
+              label: "Audit Log",
+              count: auditLogs.length,
+              icon: <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.6} />,
+            },
+          ]}
+        />
+      </div>
+
+      {/* TAB: TEAM */}
+      {activeTab === "team" && (
+        <DataTable
+          data={users}
+          columns={columns}
+          searchPlaceholder="Search members by name or email…"
+          searchFilter={(row, q) =>
+            row.name.toLowerCase().includes(q) ||
+            row.email.toLowerCase().includes(q) ||
+            row.role.toLowerCase().includes(q)
+          }
+          filterLabel="Role"
+          filterOptions={APP_ROLES.map((r) => ({ value: r, label: ROLE_META[r].shortLabel }))}
+          filterPredicate={(row, filter) => row.role === filter}
+          rowActions={(row) => (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={row.id === currentUserId || busyUserId === row.id}
+              aria-label={`Remove ${row.name}`}
+              onClick={() => setConfirmRemoveUser(row)}
+              className="h-8 gap-1 text-xs text-fg-secondary hover:text-danger"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Remove
+            </Button>
+          )}
+        />
+      )}
 
       <Dialog
         open={Boolean(confirmRemoveUser)}
@@ -424,51 +485,33 @@ export function TeamManagement({
         </DialogContent>
       </Dialog>
 
-      {/* Unified Integrations Status */}
-      <IntegrationsStatusCard items={integrationsStatus} />
+      {/* TAB: INTEGRATIONS */}
+      {activeTab === "integrations" && (
+        <div className="space-y-6">
+          <IntegrationsStatusCard items={integrationsStatus} />
+          <CalendarIntegrationsCard
+            currentUserId={currentUserId}
+            oauthConfigured={googleOAuthConfigured}
+            connections={calendarConnections}
+            calendarNotice={calendarNotice}
+          />
+        </div>
+      )}
 
-      {/* Google Calendar Integrations */}
-      <CalendarIntegrationsCard
-        currentUserId={currentUserId}
-        oauthConfigured={googleOAuthConfigured}
-        connections={calendarConnections}
-        calendarNotice={calendarNotice}
-      />
+      {/* TAB: PRIVACY & ALERTS */}
+      {activeTab === "privacy" && (
+        <div className="space-y-6">
+          <PrivacyUsageCard initialData={privacyUsage} />
+          <NotificationSettingsCard initialData={notificationSettings} />
+        </div>
+      )}
 
-      {/* AI Privacy, Retention & Cost Telemetry */}
-      <PrivacyUsageCard initialData={privacyUsage} />
+      {/* TAB: APPEARANCE */}
+      {activeTab === "appearance" && <AppearanceSettingsTab />}
 
-      {/* Notifications & Daily Digest (Slack / Email) */}
-      <NotificationSettingsCard initialData={notificationSettings} />
-
-      {/* Appearance + Recent Audit Log */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Appearance</CardTitle>
-              <CardDescription>Dark-first command centre with equally tuned light mode</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant={theme === "dark" ? "primary" : "secondary"}
-              onClick={() => setTheme("dark")}
-            >
-              Dark mode
-            </Button>
-            <Button
-              size="sm"
-              variant={theme === "light" ? "primary" : "secondary"}
-              onClick={() => setTheme("light")}
-            >
-              Light mode
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-7">
+      {/* TAB: AUDIT LOG */}
+      {activeTab === "audit" && (
+        <Card>
           <CardHeader>
             <div>
               <CardTitle>Recent Audit Log</CardTitle>
@@ -477,19 +520,19 @@ export function TeamManagement({
           </CardHeader>
           <CardContent className="divide-y divide-border-subtle">
             {auditLogs.length === 0 ? (
-              <p className="py-6 text-center text-xs text-fg-tertiary">
+              <p className="py-6 text-center text-xs text-fg-secondary">
                 No audit activity recorded yet. Security and team changes will appear here automatically.
               </p>
             ) : (
-              auditLogs.slice(0, 5).map((entry) => (
-                <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0">
+              auditLogs.slice(0, 20).map((entry) => (
+                <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs first:pt-0 last:pb-0">
                   <div className="flex items-center gap-2">
-                    <Badge variant="code">{entry.action}</Badge>
+                    <Badge variant="neutral">{entry.action}</Badge>
                     <span className="text-fg-secondary">
                       {String(entry.details.email ?? entry.entity)}
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
+                  <span className="text-xs text-fg-secondary tabular-nums">
                     {entry.createdAt.slice(0, 16).replace("T", " ")} UTC
                   </span>
                 </div>
@@ -497,7 +540,7 @@ export function TeamManagement({
             )}
           </CardContent>
         </Card>
-      </div>
+      )}
     </PageTransition>
   );
 }

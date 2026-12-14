@@ -24,6 +24,7 @@ export default async function AppGroupLayout({
     clientCount: 0,
     campaignCount: 0,
     liveMeetingsCount: 0,
+    pendingFollowUpsCount: 0,
     publicBookingHref: "/settings/meeting-types",
     agentBookingHref: "/agent",
   };
@@ -31,8 +32,15 @@ export default async function AppGroupLayout({
   if (session?.user?.orgId) {
     const prisma = getPrisma();
     const orgId = session.user.orgId;
-    const [org, clientCount, campaignCount, liveMeetingsCount, dbUser, firstCampaign] =
-      await Promise.all([
+    const [
+      org,
+      clientCount,
+      campaignCount,
+      liveMeetingsCount,
+      pendingFollowUpsCount,
+      dbUser,
+      firstCampaign,
+    ] = await Promise.all([
         prisma.organization.findUnique({
           where: { id: orgId },
           select: { name: true },
@@ -45,6 +53,9 @@ export default async function AppGroupLayout({
         }),
         prisma.booking.count({
           where: { orgId, status: "IN_PROGRESS" },
+        }),
+        prisma.bookingActionItem.count({
+          where: { orgId, completed: false },
         }),
         prisma.user.findUnique({
           where: { id: session.user.id },
@@ -62,6 +73,7 @@ export default async function AppGroupLayout({
       clientCount,
       campaignCount,
       liveMeetingsCount,
+      pendingFollowUpsCount,
       publicBookingHref: dbUser?.username
         ? `/meet/${dbUser.username}`
         : "/settings/meeting-types",

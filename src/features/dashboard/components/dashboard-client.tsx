@@ -15,7 +15,7 @@ import {
   Sparkles,
   Video,
 } from "lucide-react";
-import { PageTransition } from "@/components/motion/primitives";
+import { PageTransition, StaggerList } from "@/components/motion/primitives";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,61 +108,59 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     data.avgLeadTimeDays !== null ? `${data.avgLeadTimeDays.toFixed(1)}d` : "—";
 
   return (
-    <PageTransition className="pb-12">
-      {/* Atmospheric Hero Header */}
-      <section className="hero-glow border-b border-border-subtle px-4 py-6 lg:px-8 lg:py-7">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-fg-tertiary">
-              <span className="font-mono uppercase tracking-wider">Command Desk</span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">{data.todayLabel}</span>
-              <span>·</span>
-              <span className="text-fg-secondary">
-                {data.liveCampaignCount}{" "}
-                {data.liveCampaignCount === 1
-                  ? "live client campaign"
-                  : "live client campaigns"}
-              </span>
-            </div>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary sm:text-[26px]">
-              Welcome back, {data.firstName}
-            </h1>
-            <p className="mt-1 text-sm text-fg-secondary">
-              {data.liveCallsCount > 0
-                ? `${data.liveCallsCount} live ${data.liveCallsCount === 1 ? "call" : "calls"} in progress, `
-                : "No live calls right now, "}
-              {data.pendingMomsCount} {data.pendingMomsCount === 1 ? "MoM awaits" : "MoMs await"}{" "}
-              host sign-off, and{" "}
-              <span className="font-mono font-medium text-fg-primary tabular-nums">
-                {data.bookingsThisWeek}
-              </span>{" "}
-              {data.bookingsThisWeek === 1 ? "meeting is" : "meetings are"} scheduled this week.
-            </p>
+    <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 pb-12 lg:px-8">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 border-b border-border-subtle pb-6 xl:flex-row xl:items-end xl:justify-between">
+        <div className="min-w-0 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-secondary">
+            <span className="uppercase tracking-[0.06em]">Command Desk</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{data.todayLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {data.liveCampaignCount}{" "}
+              {data.liveCampaignCount === 1
+                ? "live client campaign"
+                : "live client campaigns"}
+            </span>
           </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button asChild variant="secondary" size="sm" className="gap-1.5">
-              <Link href={data.publicPageHref}>
-                <Globe className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {data.publicPageLabel}
-              </Link>
-            </Button>
-
-            <Button asChild size="sm" className="gap-1.5">
-              <Link href={data.agentDeskHref}>
-                <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Open meetings
-              </Link>
-            </Button>
-          </div>
+          <h1 className="mt-1.5 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
+            Welcome back, {data.firstName}
+          </h1>
+          <p className="mt-1 text-sm text-fg-secondary">
+            {data.liveCallsCount > 0
+              ? `${data.liveCallsCount} live ${data.liveCallsCount === 1 ? "call" : "calls"} in progress, `
+              : "No live calls right now, "}
+            {data.pendingMomsCount} {data.pendingMomsCount === 1 ? "MoM awaits" : "MoMs await"}{" "}
+            host sign-off, and{" "}
+            <span className="font-semibold text-fg-primary tabular-nums">
+              {data.bookingsThisWeek}
+            </span>{" "}
+            {data.bookingsThisWeek === 1 ? "meeting is" : "meetings are"} scheduled this week.
+          </p>
         </div>
-      </section>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <Button asChild variant="secondary" size="md" className="gap-1.5">
+            <Link href={data.publicPageHref}>
+              <Globe className="h-4 w-4" strokeWidth={1.5} />
+              {data.publicPageLabel}
+            </Link>
+          </Button>
+
+          <Button asChild size="md" className="gap-1.5">
+            <Link href={data.agentDeskHref}>
+              <CalendarClock className="h-4 w-4" strokeWidth={1.75} />
+              Open meetings
+            </Link>
+          </Button>
+        </div>
+      </div>
 
       {/* Main Bento Container */}
-      <div className="mx-auto max-w-[1440px] space-y-6 px-4 pt-6 lg:px-8">
+      <div className="space-y-6">
         {/* Row 1: Live KPI Strip */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerList className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             label="Show Rate (30d)"
             value={showRateText}
@@ -200,10 +198,10 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             accentTone="warning"
             icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
           />
-        </div>
+        </StaggerList>
 
         {/* Row 2: Upcoming Meetings + 7-Day Booking Volume */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="flex h-full flex-col lg:col-span-7">
             <CardHeader className="pb-3">
               <div>
@@ -337,36 +335,50 @@ export function DashboardClient({ data }: { data: DashboardData }) {
 
             <CardContent className="flex flex-1 flex-col justify-end pt-4">
               {weeklyTotal === 0 ? (
-                <div className="py-6 text-center text-xs text-fg-tertiary">
-                  No bookings recorded in the last 7 days. Volume bars will populate automatically as meetings are booked.
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <div className="flex h-24 w-full items-end justify-between gap-3 border-b border-border-subtle pb-2">
+                    {data.weeklyBuckets.map((bucket) => (
+                      <div
+                        key={bucket.dateLabel}
+                        className="flex flex-1 flex-col items-center justify-end gap-2"
+                      >
+                        <div className="h-[2px] w-full max-w-[36px] rounded-full bg-fg-muted/40" />
+                        <span className="text-xs font-medium text-fg-secondary">
+                          {bucket.day}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-xs text-fg-secondary">
+                    No bookings recorded in the last 7 days.
+                  </p>
                 </div>
               ) : (
-                <div className="flex h-48 items-end justify-between gap-2.5 pt-4">
+                <div className="flex h-48 items-end justify-between gap-3 border-b border-border-subtle pt-4 pb-2">
                   {data.weeklyBuckets.map((bucket) => {
                     const heightPct =
                       bucket.count > 0
-                        ? Math.max(12, Math.round((bucket.count / maxDayCount) * 100))
-                        : 4;
+                        ? Math.max(14, Math.round((bucket.count / maxDayCount) * 100))
+                        : 0;
                     return (
                       <div
                         key={bucket.dateLabel}
                         className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                       >
-                        <span className="font-mono text-[11px] text-fg-secondary tabular-nums">
+                        <span className="text-xs font-medium text-fg-secondary tabular-nums">
                           {bucket.count}
                         </span>
                         <div className="flex h-32 w-full max-w-[40px] items-end">
-                          <div
-                            style={{ height: `${heightPct}%` }}
-                            className={cn(
-                              "w-full rounded-[6px] transition-all",
-                              bucket.count > 0
-                                ? "bg-accent"
-                                : "bg-border-subtle/60",
-                            )}
-                          />
+                          {bucket.count > 0 ? (
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className="w-full rounded-[6px] bg-accent transition-all duration-150"
+                            />
+                          ) : (
+                            <div className="h-[2px] w-full rounded-full bg-fg-muted/40" />
+                          )}
                         </div>
-                        <span className="text-xs font-medium text-fg-tertiary">
+                        <span className="text-xs font-medium text-fg-secondary">
                           {bucket.day}
                         </span>
                       </div>
@@ -379,7 +391,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         </div>
 
         {/* Row 3: Pending AI MoMs + Overdue Follow-ups */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="flex h-full flex-col lg:col-span-6">
             <CardHeader className="pb-3">
               <div>
@@ -399,12 +411,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
 
             <CardContent className="flex-1 space-y-2.5 pt-1">
               {data.pendingMoms.length === 0 ? (
-                <div className="rounded-control border border-border-subtle bg-muted/30 p-6 text-center">
-                  <FileText className="mx-auto h-5 w-5 text-fg-tertiary" strokeWidth={1.5} />
-                  <p className="mt-2 text-xs font-medium text-fg-primary">
+                <div className="flex flex-col items-center justify-center rounded-control border border-border-subtle bg-surface px-6 py-8 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <FileText className="h-5 w-5" strokeWidth={1.6} />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-fg-primary">
                     All caught up on meeting minutes
                   </p>
-                  <p className="mt-1 text-xs text-fg-tertiary">
+                  <p className="mt-1 max-w-sm text-[13px] text-fg-secondary">
                     Recorded calls with AI consent enabled will automatically generate draft MoMs here.
                   </p>
                 </div>
@@ -465,12 +479,14 @@ export function DashboardClient({ data }: { data: DashboardData }) {
 
             <CardContent className="flex-1 space-y-2 pt-1">
               {data.overdueFollowUps.length === 0 ? (
-                <div className="rounded-control border border-border-subtle bg-muted/30 p-6 text-center">
-                  <CheckSquare className="mx-auto h-5 w-5 text-fg-tertiary" strokeWidth={1.5} />
-                  <p className="mt-2 text-xs font-medium text-fg-primary">
+                <div className="flex flex-col items-center justify-center rounded-control border border-border-subtle bg-surface px-6 py-8 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <CheckSquare className="h-5 w-5" strokeWidth={1.6} />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-fg-primary">
                     Zero overdue follow-ups
                   </p>
-                  <p className="mt-1 text-xs text-fg-tertiary">
+                  <p className="mt-1 max-w-sm text-[13px] text-fg-secondary">
                     Action items extracted from MoMs or created in your Sales Portal appear here when due.
                   </p>
                 </div>

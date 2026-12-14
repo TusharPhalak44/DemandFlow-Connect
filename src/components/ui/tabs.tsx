@@ -48,17 +48,17 @@ export function AnimatedTabs({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-150 cursor-pointer",
+              "relative flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer",
               active
-                ? "text-fg-primary"
+                ? "text-accent"
                 : "text-fg-secondary hover:text-fg-primary",
             )}
           >
             {active && (
               <motion.span
                 layoutId={groupId}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="surface-neu-button absolute inset-0 rounded-sm border border-border-subtle"
+                transition={{ duration: 0.18, ease: EASE_OUT }}
+                className="surface-neu-button absolute inset-0 rounded-sm border border-border-subtle bg-elevated"
               />
             )}
             <span className="relative z-10 flex items-center gap-2">
@@ -67,10 +67,10 @@ export function AnimatedTabs({
               {typeof item.count === "number" && (
                 <span
                   className={cn(
-                    "rounded-pill px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
+                    "rounded-pill px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
                     active
                       ? "bg-accent-soft text-accent"
-                      : "bg-subtle text-fg-tertiary",
+                      : "bg-subtle text-fg-secondary",
                   )}
                 >
                   {item.count}

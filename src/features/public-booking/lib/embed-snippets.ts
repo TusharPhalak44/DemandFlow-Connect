@@ -84,7 +84,7 @@ export function buildPopupButtonSnippet(params: {
   const cleanBase = params.baseUrl.replace(/\/+$/, "");
   const label = params.buttonLabel ?? "Book a meeting";
   const themeAttr = params.theme ? ` data-demandflow-theme="${params.theme}"` : "";
-  return `<button\n  type="button"\n  data-demandflow-book="${params.username}/${params.meetingTypeSlug}"${themeAttr}\n  style="background:#6E56CF;color:#FFFFFF;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;"\n>\n  ${label}\n</button>\n<script src="${cleanBase}/embed.js" async></script>`;
+  return `<button\n  type="button"\n  data-demandflow-book="${params.username}/${params.meetingTypeSlug}"${themeAttr}\n  style="background:#2F6F8F;color:#FFFFFF;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;"\n>\n  ${label}\n</button>\n<script src="${cleanBase}/embed.js" async></script>`;
 }
 
 export function buildPostMessageListenerSnippet(): string {

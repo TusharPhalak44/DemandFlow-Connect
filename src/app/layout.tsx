@@ -6,25 +6,14 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
+import { buildAppearanceInitScript } from "@/lib/appearance-init-script";
 
 export const metadata: Metadata = {
   title: "DemandFlow Connect",
   description: "One Platform. Every Meeting. Every Opportunity.",
 };
 
-const themeInitScript = `
-(function() {
-  try {
-    var params = new URLSearchParams(window.location.search);
-    var urlTheme = params.get('theme');
-    var stored = window.localStorage.getItem('df-meet-theme');
-    var theme = (urlTheme === 'light' || urlTheme === 'dark') ? urlTheme : (stored === 'light' ? 'light' : 'dark');
-    document.documentElement.classList.remove('dark', 'light');
-    document.documentElement.classList.add(theme);
-    document.documentElement.dataset.theme = theme;
-  } catch (e) {}
-})();
-`;
+const themeInitScript = buildAppearanceInitScript();
 
 export default function RootLayout({
   children,
@@ -34,13 +23,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} dark`}
+      className={`${GeistSans.variable} ${GeistMono.variable} light`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="bg-noise min-h-screen bg-canvas font-sans text-fg-primary antialiased">
+      <body className="min-h-screen bg-canvas font-sans text-fg-primary antialiased">
         <ThemeProvider>
           <MotionProvider>
             <TooltipProvider>

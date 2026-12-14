@@ -10,18 +10,18 @@ export interface CampaignPaletteToken {
 }
 
 export const CAMPAIGN_PALETTE: readonly CampaignPaletteToken[] = [
-  { id: 1, name: "Electric Indigo", cssVar: "--campaign-1", darkValue: "#818CF8", lightValue: "#4F46E5", exampleCode: "1010-02" },
-  { id: 2, name: "Cyan Pulse", cssVar: "--campaign-2", darkValue: "#22D3EE", lightValue: "#0891B2", exampleCode: "1010-03" },
-  { id: 3, name: "Emerald Mint", cssVar: "--campaign-3", darkValue: "#34D399", lightValue: "#059669", exampleCode: "1024-01" },
-  { id: 4, name: "Amber Gold", cssVar: "--campaign-4", darkValue: "#FBBF24", lightValue: "#D97706", exampleCode: "1024-02" },
-  { id: 5, name: "Coral Rose", cssVar: "--campaign-5", darkValue: "#FB7185", lightValue: "#E11D48", exampleCode: "1042-01" },
-  { id: 6, name: "Orchid Violet", cssVar: "--campaign-6", darkValue: "#C084FC", lightValue: "#9333EA", exampleCode: "1042-02" },
-  { id: 7, name: "Sky Azure", cssVar: "--campaign-7", darkValue: "#38BDF8", lightValue: "#0284C7", exampleCode: "1055-01" },
-  { id: 8, name: "Lime Spark", cssVar: "--campaign-8", darkValue: "#A3E635", lightValue: "#65A30D", exampleCode: "1055-02" },
-  { id: 9, name: "Tangerine", cssVar: "--campaign-9", darkValue: "#FB923C", lightValue: "#EA580C", exampleCode: "1068-01" },
-  { id: 10, name: "Teal Harbor", cssVar: "--campaign-10", darkValue: "#2DD4BF", lightValue: "#0D9488", exampleCode: "1068-02" },
-  { id: 11, name: "Fuchsia Berry", cssVar: "--campaign-11", darkValue: "#E879F9", lightValue: "#C026D3", exampleCode: "1072-01" },
-  { id: 12, name: "Slate Steel", cssVar: "--campaign-12", darkValue: "#94A3B8", lightValue: "#475569", exampleCode: "1072-02" },
+  { id: 1, name: "Teal Slate", cssVar: "--campaign-1", darkValue: "#5BA3C4", lightValue: "#2F6F8F", exampleCode: "1010-02" },
+  { id: 2, name: "Harbor Slate", cssVar: "--campaign-2", darkValue: "#7F96AD", lightValue: "#5A6E82", exampleCode: "1010-03" },
+  { id: 3, name: "Calm Sage", cssVar: "--campaign-3", darkValue: "#6FA391", lightValue: "#4E7A6A", exampleCode: "1024-01" },
+  { id: 4, name: "Warm Sand", cssVar: "--campaign-4", darkValue: "#BAA478", lightValue: "#9A8357", exampleCode: "1024-02" },
+  { id: 5, name: "Muted Clay", cssVar: "--campaign-5", darkValue: "#BC847B", lightValue: "#9B645B", exampleCode: "1042-01" },
+  { id: 6, name: "Teal Mist", cssVar: "--campaign-6", darkValue: "#5BA3C4", lightValue: "#2F6F8F", exampleCode: "1042-02" },
+  { id: 7, name: "Nordic Slate", cssVar: "--campaign-7", darkValue: "#7F96AD", lightValue: "#5A6E82", exampleCode: "1055-01" },
+  { id: 8, name: "Meadow Sage", cssVar: "--campaign-8", darkValue: "#6FA391", lightValue: "#4E7A6A", exampleCode: "1055-02" },
+  { id: 9, name: "Dune Sand", cssVar: "--campaign-9", darkValue: "#BAA478", lightValue: "#9A8357", exampleCode: "1068-01" },
+  { id: 10, name: "Terra Clay", cssVar: "--campaign-10", darkValue: "#BC847B", lightValue: "#9B645B", exampleCode: "1068-02" },
+  { id: 11, name: "Deep Teal", cssVar: "--campaign-11", darkValue: "#5BA3C4", lightValue: "#2F6F8F", exampleCode: "1072-01" },
+  { id: 12, name: "Slate Steel", cssVar: "--campaign-12", darkValue: "#7F96AD", lightValue: "#5A6E82", exampleCode: "1072-02" },
 ] as const;
 
 export interface CoreTokenDoc {
@@ -34,19 +34,19 @@ export interface CoreTokenDoc {
 }
 
 export const SURFACE_TOKENS: readonly CoreTokenDoc[] = [
-  { token: "--bg-canvas", label: "Canvas", darkValue: "#0B0D12", lightValue: "#F6F7F9", usage: "Primary page background", swatchClass: "bg-canvas" },
-  { token: "--bg-surface", label: "Surface", darkValue: "#11141C", lightValue: "#FFFFFF", usage: "Cards, sidebar, containers", swatchClass: "bg-surface" },
-  { token: "--bg-elevated", label: "Elevated", darkValue: "#171B26", lightValue: "#FFFFFF", usage: "Popovers, dialogs, dropdowns", swatchClass: "bg-elevated" },
-  { token: "--bg-subtle", label: "Subtle", darkValue: "#1D2230", lightValue: "#EDF0F5", usage: "Secondary buttons, hover fills", swatchClass: "bg-subtle" },
-  { token: "--bg-muted", label: "Muted", darkValue: "#141822", lightValue: "#F1F3F7", usage: "Table headers, inset tracks, skeletons", swatchClass: "bg-muted" },
+  { token: "--bg", label: "Canvas", darkValue: "#151A21", lightValue: "#EEF2F6", usage: "Primary soft grey-blue app background", swatchClass: "bg-canvas" },
+  { token: "--surface", label: "Surface", darkValue: "#1B222B", lightValue: "#F4F7FA", usage: "Neumorphic raised cards, tables, containers", swatchClass: "bg-surface" },
+  { token: "--surface-raised", label: "Raised", darkValue: "#222B36", lightValue: "#FFFFFF", usage: "Active tabs, button hover highlights", swatchClass: "bg-elevated" },
+  { token: "--surface-subtle", label: "Subtle", darkValue: "#1F2731", lightValue: "#EAEFF5", usage: "Muted badges, subtle row pills", swatchClass: "bg-subtle" },
+  { token: "--glass-bg", label: "Glass", darkValue: "rgba(27,34,43,0.6)", lightValue: "rgba(255,255,255,0.55)", usage: "Floating chrome: topbar, sidebar, modals, popovers", swatchClass: "surface-glass" },
 ];
 
 export const ACCENT_AND_SEMANTIC_TOKENS: readonly CoreTokenDoc[] = [
-  { token: "--accent", label: "Primary Accent", darkValue: "#6D5EF6", lightValue: "#5B4CE6", usage: "Primary CTA, active rail, focus ring", swatchClass: "bg-accent" },
-  { token: "--live", label: "Live Telemetry", darkValue: "#22D3EE", lightValue: "#0891B2", usage: "Live meetings, recording dot, AI thinking", swatchClass: "bg-live" },
-  { token: "--success", label: "Success", darkValue: "#34D399", lightValue: "#059669", usage: "Confirmed, qualified, connected", swatchClass: "bg-success" },
-  { token: "--warning", label: "Warning", darkValue: "#FBBF24", lightValue: "#B45309", usage: "Pending approval, slot hold timer", swatchClass: "bg-warning" },
-  { token: "--danger", label: "Danger", darkValue: "#F87171", lightValue: "#DC2626", usage: "Overdue, destructive actions, errors", swatchClass: "bg-danger" },
+  { token: "--accent", label: "Brand Accent", darkValue: "#5BA3C4", lightValue: "#2F6F8F", usage: "Primary CTA, active nav item, chart bars, focus ring", swatchClass: "bg-accent" },
+  { token: "--accent-soft", label: "Accent Soft", darkValue: "rgba(91,163,196,0.14)", lightValue: "rgba(47,111,143,0.10)", usage: "Table hover, today column tint, icon circles", swatchClass: "bg-accent-soft" },
+  { token: "--success", label: "Success", darkValue: "#45B08A", lightValue: "#2E8B6A", usage: "Status pills & dots (10% opacity tint)", swatchClass: "bg-success-dot" },
+  { token: "--warning", label: "Warning", darkValue: "#D9A448", lightValue: "#C58A2B", usage: "Pending approval, slot hold warning pills", swatchClass: "bg-warning-dot" },
+  { token: "--danger", label: "Danger", darkValue: "#DE6F69", lightValue: "#C2514B", usage: "Overdue, destructive actions, errors", swatchClass: "bg-danger-dot" },
 ];
 
 export function getCampaignToken(colorId: CampaignColorId): CampaignPaletteToken {

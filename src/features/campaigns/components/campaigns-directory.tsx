@@ -97,7 +97,7 @@ export function CampaignsDirectory({
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">Campaigns</h1>
+          <h1 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">Campaigns</h1>
           <p className="mt-1 text-sm text-fg-secondary">
             Private agent booking desks with per-campaign rules, drag-to-reorder intake forms, and rotatable links.
           </p>

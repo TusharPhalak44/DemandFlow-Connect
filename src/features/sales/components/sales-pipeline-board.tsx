@@ -227,7 +227,7 @@ export function SalesPipelineBoard({
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Sales Portal &amp; Pipeline
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
@@ -428,7 +428,7 @@ export function SalesPipelineBoard({
       )}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Open Pipeline"
           value={formatUsd(openPipelineUsd)}
@@ -503,7 +503,7 @@ export function SalesPipelineBoard({
       </div>
 
       {/* Pipeline Kanban Columns */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
         {STAGE_META.map((stage) => {
           const stageDeals = filtered.filter((d) => d.stage === stage.key);
           const stageSum = stageDeals.reduce((acc, d) => acc + d.valueUsd, 0);

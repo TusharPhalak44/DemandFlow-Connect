@@ -234,8 +234,8 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
         onClick={() => setSelectedBookingId(b.id)}
         data-campaign={b.campaignColorId}
         className={cn(
-          "camp-border-l camp-pill group w-full rounded-[6px] text-left transition-all hover:brightness-110 cursor-pointer",
-          compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1.5 text-xs",
+          "camp-border-l camp-pill group w-full rounded-[10px] border border-border-subtle text-left transition-opacity duration-150 hover:opacity-90 cursor-pointer",
+          compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-2 text-xs",
           isCancelled && "opacity-55 line-through",
           isNoShow && "opacity-75",
         )}
@@ -272,32 +272,32 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
   };
 
   return (
-    <PageTransition className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 lg:px-8">
+    <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent">Master Calendar</Badge>
-            <span className="text-xs text-fg-tertiary">{roleScopeLabel}</span>
+            <span className="text-xs text-fg-secondary">{roleScopeLabel}</span>
           </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-1.5 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Master Campaign Calendar
           </h1>
-          <p className="mt-0.5 text-sm text-fg-secondary">
+          <p className="mt-1 text-sm text-fg-secondary">
             Colour-coded bookings across clients, campaigns, and reps. Click any meeting to reschedule, cancel, or mark outcome.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge variant="code" className="text-[11px]">
+          <Badge variant="neutral" className="text-xs">
             {tz}
           </Badge>
-          <Badge variant="neutral" className="tabular-nums text-[11px]">
+          <Badge variant="neutral" className="tabular-nums text-xs">
             {data.bookings.length} in view
           </Badge>
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="icon-sm"
             aria-label="Refresh calendar"
             onClick={fetchBookings}
@@ -311,7 +311,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
       </div>
 
       {/* View Switcher + Date Navigation + Filters */}
-      <div className="surface-card flex flex-col gap-3 rounded-card border border-border-subtle p-3.5">
+      <div className="surface-card flex flex-col gap-3 rounded-card border border-border-subtle p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <div className="surface-neu-inset flex items-center rounded-control border border-border-subtle p-0.5">
@@ -482,8 +482,8 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                       style={{ top: `${nowLineOffsetPx}px` }}
                       className="pointer-events-none absolute right-0 left-16 z-10 flex items-center"
                     >
-                      <span className="h-2 w-2 rounded-full bg-live shadow-[0_0_8px_var(--live)]" />
-                      <span className="h-[1.5px] flex-1 bg-live/70" />
+                      <span className="h-2 w-2 rounded-full bg-accent" />
+                      <span className="h-[1.5px] flex-1 bg-accent/60" />
                     </div>
                   )}
 
@@ -528,8 +528,8 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                         setView("day");
                       }}
                       className={cn(
-                        "flex items-center justify-between border-r border-border-subtle px-2.5 py-2 text-left transition-colors last:border-r-0 hover:bg-subtle/60 cursor-pointer",
-                        isToday && "bg-accent-soft/40",
+                        "flex items-center justify-between border-r border-border-subtle px-2.5 py-2.5 text-left transition-colors last:border-r-0 hover:bg-accent-soft cursor-pointer",
+                        isToday && "bg-accent-soft",
                       )}
                     >
                       <div>
@@ -564,8 +564,8 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                       style={{ top: `${nowLineOffsetPx}px` }}
                       className="pointer-events-none absolute right-0 left-16 z-10 flex items-center"
                     >
-                      <span className="h-2 w-2 rounded-full bg-live shadow-[0_0_8px_var(--live)]" />
-                      <span className="h-[1.5px] flex-1 bg-live/70" />
+                      <span className="h-2 w-2 rounded-full bg-accent" />
+                      <span className="h-[1.5px] flex-1 bg-accent/60" />
                     </div>
                   )}
 
@@ -586,8 +586,8 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                         <div
                           key={iso}
                           className={cn(
-                            "space-y-1 border-r border-border-subtle p-1 last:border-r-0",
-                            iso === todayIso && "bg-accent-soft/10",
+                            "space-y-1 border-r border-border-subtle p-1.5 last:border-r-0",
+                            iso === todayIso && "bg-accent-soft",
                           )}
                         >
                           {cellBookings.map((b) => renderBookingPill(b, true))}
@@ -657,7 +657,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                       className={cn(
                         "min-h-[116px] p-2 transition-colors",
                         !inMonth && "bg-subtle/20 opacity-55",
-                        isToday && "bg-accent-soft/20",
+                        isToday && "bg-accent-soft",
                       )}
                     >
                       <div className="mb-1.5 flex items-center justify-between">

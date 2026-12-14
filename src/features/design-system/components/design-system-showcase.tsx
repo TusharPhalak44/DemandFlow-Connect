@@ -99,19 +99,19 @@ export function DesignSystemShowcase() {
       key: "campaigns",
       header: "Campaigns",
       align: "right",
-      render: (row) => <span className="font-mono">{row.activeCampaigns}</span>,
+      render: (row) => <span className="tabular-nums">{row.activeCampaigns}</span>,
     },
     {
       key: "bookings",
       header: "Bookings (Mo)",
       align: "right",
-      render: (row) => <span className="font-mono font-medium">{row.bookingsThisMonth}</span>,
+      render: (row) => <span className="font-medium tabular-nums">{row.bookingsThisMonth}</span>,
     },
     {
       key: "showRate",
       header: "Show Rate",
       align: "right",
-      render: (row) => <span className="font-mono text-success">{row.showRate}%</span>,
+      render: (row) => <span className="font-medium text-success tabular-nums">{row.showRate}%</span>,
     },
   ];
 
@@ -123,12 +123,12 @@ export function DesignSystemShowcase() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="accent">v2.0 · Neumorphism + Glass</Badge>
-                <Badge variant="code">WCAG 2.2 AA</Badge>
+                <Badge variant="accent">Soft Neumorphism + Light Glass</Badge>
+                <Badge variant="neutral">WCAG 2.2 AA</Badge>
                 <Badge variant="neutral">Reduced-Transparency Fallback</Badge>
-                <Badge variant="neutral">Zero hardcoded hex</Badge>
+                <Badge variant="neutral">Single Theme File</Badge>
               </div>
-              <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary sm:text-[28px]">
+              <h1 className="mt-2 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
                 DemandFlow Connect Design System
               </h1>
               <p className="mt-1 max-w-2xl text-sm text-fg-secondary">
@@ -141,7 +141,7 @@ export function DesignSystemShowcase() {
             <div
               role="group"
               aria-label="Theme switcher"
-              className="inline-flex w-fit shrink-0 items-center gap-1 rounded-control border border-border-default bg-surface p-1"
+              className="surface-neu-inset inline-flex w-fit shrink-0 items-center gap-1 rounded-control border border-border-subtle p-1"
             >
               <button
                 type="button"
@@ -927,7 +927,7 @@ export function DesignSystemShowcase() {
                       className={cn(
                         "rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors cursor-pointer",
                         statePreview === st
-                          ? "bg-surface text-fg-primary shadow-[var(--shadow-control)]"
+                          ? "surface-neu-button text-accent"
                           : "text-fg-tertiary hover:text-fg-secondary",
                       )}
                     >

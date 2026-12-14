@@ -85,7 +85,7 @@ export function AgentDashboardView({ data }: { data: AgentDashboardData }) {
             <Badge variant="accent">Agent Desk</Badge>
             <span className="text-xs text-fg-tertiary">{scopeHint}</span>
           </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-1.5 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Welcome back, {data.actor.name.split(" ")[0]}
           </h1>
           <p className="mt-0.5 text-sm text-fg-secondary">

@@ -4,7 +4,7 @@ import * as React from "react";
 import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-export const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
+export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const SPRING_OVERLAY = {
   type: "spring" as const,
@@ -13,6 +13,10 @@ export const SPRING_OVERLAY = {
   mass: 0.8,
 };
 
+/**
+ * Page container wrapper. Route-level enter/exit transitions are handled by RouteTransition
+ * so in-page state updates never re-animate.
+ */
 export function PageTransition({
   children,
   className,
@@ -20,19 +24,12 @@ export function PageTransition({
   children: React.ReactNode;
   className?: string;
 }) {
-  const prefersReduced = useReducedMotion();
-  return (
-    <motion.div
-      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: EASE_OUT }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
+/**
+ * Light card stagger: 40ms between cards, 8px rise, max 6 staggered items (rest appear together).
+ */
 export function StaggerList({
   children,
   className,
@@ -41,22 +38,28 @@ export function StaggerList({
   className?: string;
 }) {
   const prefersReduced = useReducedMotion();
+  const childArray = React.Children.toArray(children);
+
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: prefersReduced ? 0 : 0.03,
-          },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
+    <div className={className}>
+      {childArray.map((child, idx) => {
+        const delay = prefersReduced ? 0 : Math.min(idx, 5) * 0.04;
+        return (
+          <motion.div
+            key={React.isValidElement(child) && child.key != null ? child.key : idx}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReduced ? 0.12 : 0.22,
+              delay,
+              ease: EASE_OUT,
+            }}
+          >
+            {child}
+          </motion.div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -65,20 +68,8 @@ export function StaggerItem({
   className,
   ...props
 }: HTMLMotionProps<"div">) {
-  const prefersReduced = useReducedMotion();
   return (
-    <motion.div
-      variants={{
-        hidden: prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.2, ease: EASE_OUT },
-        },
-      }}
-      className={className}
-      {...props}
-    >
+    <motion.div className={className} {...props}>
       {children}
     </motion.div>
   );

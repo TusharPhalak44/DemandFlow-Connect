@@ -547,8 +547,8 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                           className={cn(
                             "group flex min-w-[78px] shrink-0 snap-start flex-col items-center rounded-card border px-2.5 py-2.5 text-center transition-all duration-150 sm:min-w-0 sm:py-3 cursor-pointer",
                             selected
-                              ? "border-accent bg-accent-soft shadow-[0_0_24px_-8px_var(--accent-glow)]"
-                              : "border-border-subtle bg-surface hover:border-border-strong",
+                              ? "surface-neu-inset border-accent bg-accent-soft"
+                              : "surface-neu-button border-border-subtle hover:border-border-default",
                           )}
                         >
                           <span
@@ -559,10 +559,10 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                           >
                             {day.weekday}
                           </span>
-                          <span className="mt-0.5 font-mono text-lg font-semibold text-fg-primary tabular-nums">
+                          <span className="mt-0.5 text-lg font-semibold text-fg-primary tabular-nums">
                             {day.dayNum}
                           </span>
-                          <span className="font-mono text-[10px] text-fg-tertiary tabular-nums">
+                          <span className="text-[11px] text-fg-secondary tabular-nums">
                             {day.openSlotsCount} open
                           </span>
 
@@ -610,7 +610,7 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                       .
                     </span>
                   )}
-                  <span className="font-mono text-[11px] text-fg-tertiary tabular-nums">
+                  <span className="text-xs font-medium text-fg-secondary tabular-nums">
                     {visibleSlots.length} open
                   </span>
                 </div>
@@ -646,10 +646,10 @@ export function AgentSlotPicker({ initialData }: { initialData: LiveBookingDeskD
                         className={cn(
                           "group relative flex items-center justify-between gap-3 rounded-card border p-3.5 text-left transition-all duration-150 active:scale-[0.99] cursor-pointer",
                           isSelected
-                            ? "border-accent bg-accent-soft shadow-[0_0_24px_-8px_var(--accent-glow)]"
+                            ? "surface-neu-inset border-accent bg-accent-soft"
                             : sharesHoveredRep
-                              ? "border-accent/70 bg-accent-soft/45 ring-1 ring-accent/35"
-                              : "border-border-subtle bg-surface hover:border-border-strong",
+                              ? "border-accent/70 bg-accent-soft ring-1 ring-accent/30"
+                              : "surface-neu-button border-border-subtle hover:border-border-default",
                           dimmedByHover && "opacity-45",
                         )}
                       >

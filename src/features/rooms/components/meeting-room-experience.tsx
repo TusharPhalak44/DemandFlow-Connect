@@ -1888,7 +1888,7 @@ export function MeetingRoomExperience({
               {reactions.map((r) => (
                 <div
                   key={r.id}
-                  className="surface-glass inline-flex items-center gap-1.5 rounded-pill border border-border-default px-3 py-1 text-sm shadow-lg"
+                  className="surface-glass inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm"
                 >
                   <span>{r.emoji}</span>
                   <span className="text-[11px] text-fg-secondary">{r.senderName}</span>
@@ -1964,7 +1964,7 @@ export function MeetingRoomExperience({
                     className={cn(
                       "relative flex min-h-[200px] items-center justify-center overflow-hidden rounded-card border bg-muted/55 transition-shadow",
                       tile.isSpeaking
-                        ? "border-live-border shadow-[0_0_24px_-8px_var(--live-glow)]"
+                        ? "border-accent ring-2 ring-accent/35"
                         : "border-border-subtle",
                     )}
                   >
@@ -2113,7 +2113,7 @@ export function MeetingRoomExperience({
                   <Smile className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
                 {reactionPickerOpen && (
-                  <div className="surface-glass absolute bottom-12 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-pill border border-border-default px-2 py-1 shadow-xl">
+                  <div className="surface-glass absolute bottom-12 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-pill px-2 py-1">
                     {REACTIONS.map((emoji) => (
                       <button
                         key={emoji}

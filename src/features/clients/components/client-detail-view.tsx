@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
-  ArrowLeft,
   CalendarClock,
   Plus,
   RotateCcw,
@@ -243,12 +242,13 @@ export function ClientDetailView({
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2 h-8 gap-1.5 text-xs">
-            <Link href="/clients">
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-              All clients
+          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-xs text-fg-secondary">
+            <Link href="/clients" className="font-medium transition-colors hover:text-accent">
+              Clients
             </Link>
-          </Button>
+            <span aria-hidden="true">/</span>
+            <span className="font-medium text-fg-primary">{client.name}</span>
+          </nav>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="code">Client {client.code}</Badge>
             <StatusPill
@@ -267,7 +267,7 @@ export function ClientDetailView({
               </Badge>
             )}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-2 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             {client.name}
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">{client.industry || "Client workspace"}</p>

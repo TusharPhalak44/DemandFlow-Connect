@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ calendar?: string; calendarError?: string }>;
+  searchParams: Promise<{ calendar?: string; calendarError?: string; tab?: string }>;
 }) {
   const session = await auth();
 
@@ -67,6 +67,7 @@ export default async function SettingsPage({
         integrationsStatus={integrationsStatus}
         privacyUsage={privacyUsage}
         notificationSettings={notificationSettings}
+        initialTab={sp.tab}
       />
     );
   } catch (err) {

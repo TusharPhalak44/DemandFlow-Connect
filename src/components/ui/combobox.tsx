@@ -46,7 +46,7 @@ export function Combobox({
           aria-expanded={open}
           aria-controls={listId}
           className={cn(
-            "surface-neu-inset flex h-9 w-full items-center justify-between gap-2 rounded-control border border-border-subtle px-3 text-left text-sm text-fg-primary transition-all duration-150 cursor-pointer",
+            "surface-neu-inset flex h-[38px] w-full items-center justify-between gap-2 rounded-control border border-border-subtle px-3 text-left text-sm text-fg-primary transition-[border-color,box-shadow] duration-150 cursor-pointer",
             "hover:border-border-default focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30",
             className,
           )}
