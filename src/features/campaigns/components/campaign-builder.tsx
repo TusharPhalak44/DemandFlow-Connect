@@ -971,7 +971,10 @@ export function CampaignBuilder({ campaign, orgUsers, canEdit }: BuilderProps) {
                   setFields((prev) => [
                     ...prev,
                     {
-                      id: `field-${Date.now()}`,
+                      id:
+                        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                          ? `field-${crypto.randomUUID()}`
+                          : `field-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                       label: "New qualification question",
                       type: "TEXT",
                       required: false,
