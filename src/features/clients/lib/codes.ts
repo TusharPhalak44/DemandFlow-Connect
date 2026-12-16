@@ -12,16 +12,24 @@ export const campaignCodeSchema = z
   .regex(/^\d{4}-\d{2}$/, "Campaign code must follow XXXX-NN format (e.g. 1010-02)");
 
 export function generateNextClientCode(existingCodes: readonly string[]): string {
-  const numeric = existingCodes
-    .map((c) => Number.parseInt(c, 10))
-    .filter((n) => Number.isFinite(n) && n >= 1000 && n <= 9999);
+  const used = new Set(
+    existingCodes
+      .map((c) => Number.parseInt(c, 10))
+      .filter((n) => Number.isFinite(n) && n >= 1000 && n <= 9999),
+  );
 
-  if (numeric.length === 0) return "1010";
-  const next = Math.max(...numeric) + 1;
-  if (next > 9999) {
-    throw new Error("All 4-digit client codes (1000–9999) are exhausted");
+  if (used.size === 0) return "1010";
+
+  const sequentialNums = Array.from(used).filter((n) => n < 9999);
+  const start = sequentialNums.length === 0 ? 1010 : Math.max(...sequentialNums) + 1;
+
+  for (let n = start; n <= 9999; n += 1) {
+    if (!used.has(n)) return String(n).padStart(4, "0");
   }
-  return String(next).padStart(4, "0");
+  for (let n = 1010; n < start; n += 1) {
+    if (!used.has(n)) return String(n).padStart(4, "0");
+  }
+  throw new Error("All 4-digit client codes (1000–9999) are exhausted");
 }
 
 export function generateNextCampaignCode(
