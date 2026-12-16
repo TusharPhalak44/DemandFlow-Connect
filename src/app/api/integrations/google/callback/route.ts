@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { requireRole } from "@/features/auth/server/permissions";
+import { AuthError, requireRole } from "@/features/auth/server/permissions";
 import { connectGoogleCalendarFromCallback } from "@/features/calendar/server/calendar-service";
 import { OAUTH_STATE_COOKIE } from "@/features/calendar/server/google-client";
 
@@ -11,7 +11,10 @@ export async function GET(request: NextRequest) {
   let actor;
   try {
     actor = requireRole(session, ["ADMIN", "CAMPAIGN_MANAGER", "REP"]);
-  } catch {
+  } catch (err) {
+    if (err instanceof AuthError && err.status === 403) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     return NextResponse.redirect(new URL("/signin", baseUrl));
   }
 

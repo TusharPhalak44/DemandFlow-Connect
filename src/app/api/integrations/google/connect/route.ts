@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { requireRole } from "@/features/auth/server/permissions";
+import { AuthError, requireRole } from "@/features/auth/server/permissions";
 import {
   OAUTH_STATE_COOKIE,
   buildGoogleCalendarAuthUrl,
@@ -12,7 +12,10 @@ export async function GET() {
   const session = await auth();
   try {
     requireRole(session, ["ADMIN", "CAMPAIGN_MANAGER", "REP"]);
-  } catch {
+  } catch (err) {
+    if (err instanceof AuthError && err.status === 403) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     return NextResponse.redirect(new URL("/signin?callbackUrl=/settings", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"));
   }
 
