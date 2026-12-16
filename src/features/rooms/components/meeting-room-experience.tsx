@@ -332,13 +332,30 @@ export function MeetingRoomExperience({
   const [savedRecordings, setSavedRecordings] = React.useState(initialData.recordings);
   const [copiedGuestLink, setCopiedGuestLink] = React.useState(false);
 
-  // Stable guest session id
+  // Stable guest session id (persisted per booking in sessionStorage so reconnect/reload keeps admission)
   React.useEffect(() => {
-    guestSessionIdRef.current =
+    const storageKey = `df_guest_session_${initialData.booking.id}`;
+    try {
+      const existing = window.sessionStorage.getItem(storageKey);
+      if (existing && existing.length >= 6) {
+        guestSessionIdRef.current = existing;
+        return;
+      }
+    } catch {
+      // sessionStorage unavailable (e.g. restricted private frame)
+    }
+
+    const generated =
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `gst-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  }, []);
+    guestSessionIdRef.current = generated;
+    try {
+      window.sessionStorage.setItem(storageKey, generated);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [initialData.booking.id]);
 
   // Countdown when too_early
   React.useEffect(() => {
