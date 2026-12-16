@@ -27,6 +27,7 @@
   --color-fg-disabled: var(--text-disabled);
 
   --color-accent: var(--accent);
+  --color-accent-text: var(--campaign-1-text);
   --color-accent-hover: var(--accent-hover);
   --color-accent-active: var(--accent-active);
   --color-accent-foreground: var(--accent-foreground);

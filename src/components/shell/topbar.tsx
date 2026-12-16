@@ -186,7 +186,7 @@ export function TopBar({
         {liveMeetingsCount > 0 && (
           <Link
             href="/meetings"
-            className="hidden items-center gap-2 rounded-pill border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition-opacity hover:opacity-90 xl:inline-flex"
+            className="hidden items-center gap-2 rounded-pill border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-text transition-opacity hover:opacity-90 xl:inline-flex"
           >
             <LivePulseDot tone="live" />
             <span className="tabular-nums">
