@@ -417,10 +417,18 @@ export async function confirmCampaignBooking(
   ]);
 
   const freeRepMembers = repMembers.filter((m) => !busyRepIds.has(m.userId));
-  const candidateMembers =
-    input.hostUserId && assignmentMode === "AGENT_PICKS"
-      ? repMembers
-      : freeRepMembers;
+  if (input.hostUserId && assignmentMode === "AGENT_PICKS") {
+    const requestedMember = repMembers.find((m) => m.userId === input.hostUserId);
+    if (!requestedMember) {
+      throw new Error("Selected host rep is not assigned to this campaign.");
+    }
+    if (busyRepIds.has(input.hostUserId)) {
+      throw new Error(
+        "Selected host rep is currently held or busy for this slot. Please select another time or rep.",
+      );
+    }
+  }
+  const candidateMembers = freeRepMembers;
 
   if (candidateMembers.length === 0) {
     throw new Error(
