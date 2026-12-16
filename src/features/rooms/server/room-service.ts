@@ -667,18 +667,24 @@ export async function moderateRoomParticipant(params: {
     throw new RoomAccessError(403, "Only the host can mute or remove participants.");
   }
 
-  if (params.action === "mute") {
-    await muteParticipantOnLiveKit({
-      bookingId: caller.booking.id,
-      participantIdentity: params.participantIdentity,
-      trackSid: params.trackSid,
-      muted: true,
-    });
-  } else {
-    await removeParticipantFromLiveKit({
-      bookingId: caller.booking.id,
-      participantIdentity: params.participantIdentity,
-    });
+  try {
+    if (params.action === "mute") {
+      await muteParticipantOnLiveKit({
+        bookingId: caller.booking.id,
+        participantIdentity: params.participantIdentity,
+        trackSid: params.trackSid,
+        muted: true,
+      });
+    } else {
+      await removeParticipantFromLiveKit({
+        bookingId: caller.booking.id,
+        participantIdentity: params.participantIdentity,
+      });
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "LiveKit moderation failed.";
+    const status = /not found|does not exist|404/i.test(msg) ? 404 : 502;
+    throw new RoomAccessError(status, msg);
   }
 
   const prisma = getPrisma();
