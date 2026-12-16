@@ -22,11 +22,11 @@ export function AccessDenied({
     <PageTransition className="mx-auto flex max-w-2xl flex-col px-4 py-14 lg:px-8">
       <Card className="p-6 sm:p-8">
         <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-          <Badge variant="danger" className="gap-1.5 font-mono">
+          <Badge variant="danger" className="gap-1.5">
             <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.75} />
             HTTP 403 · Access Denied
           </Badge>
-          <Badge variant="code">Role: {role}</Badge>
+          <Badge variant="neutral">Role: {role}</Badge>
         </div>
 
         <EmptyState

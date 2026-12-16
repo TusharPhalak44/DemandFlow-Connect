@@ -224,9 +224,15 @@ model User {
   status        UserStatus @default(ACTIVE)
   clientId      String?    @db.Uuid
   timezone      String     @default("Asia/Kolkata")
-  avatarUrl     String?
-  avatarColor   Int        @default(1)
-  emailVerified DateTime?
+  avatarUrl         String?
+  avatarColor       Int        @default(1)
+  appearanceMode    String     @default("light") @map("appearance_mode")
+  appearancePalette String     @default("teal-slate") @map("appearance_palette")
+  appearanceAccent  String?    @map("appearance_accent")
+  dockMagnification Boolean    @default(true) @map("dock_magnification")
+  dockAutoHide      Boolean    @default(false) @map("dock_auto_hide")
+  dockSize          String     @default("medium") @map("dock_size")
+  emailVerified     DateTime?
   invitedAt     DateTime?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt

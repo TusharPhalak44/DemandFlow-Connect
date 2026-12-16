@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Sidebar, type ShellStats, type ShellUser } from "./sidebar";
 import { TopBar } from "./topbar";
+import { FloatingDock } from "./floating-dock";
 import { CommandPalette } from "./command-palette";
-import { Sheet } from "@/components/ui/sheet";
+import { RouteTransition } from "@/components/motion/route-transition";
 import { useTheme } from "@/components/providers/theme-provider";
+import type { ShellStats, ShellUser } from "./dock-nav-config";
 
 export type { ShellUser, ShellStats };
 
@@ -18,8 +19,6 @@ export function AppShell({
   user?: ShellUser | null;
   stats?: ShellStats;
 }) {
-  const [collapsed, setCollapsed] = React.useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [cmdOpen, setCmdOpen] = React.useState(false);
   const { toggleTheme } = useTheme();
 
@@ -33,9 +32,7 @@ export function AppShell({
         target?.isContentEditable;
       if (isInput || e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === "[") {
-        setCollapsed((c) => !c);
-      } else if (e.key.toLowerCase() === "t") {
+      if (e.key.toLowerCase() === "t") {
         toggleTheme();
       }
     };
@@ -44,47 +41,29 @@ export function AppShell({
   }, [toggleTheme]);
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-canvas text-fg-primary">
-      {/* Desktop Collapsible Sidebar */}
-      <div className="sticky top-0 hidden h-screen shrink-0 lg:block">
-        <Sidebar
-          collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed((c) => !c)}
-          user={user}
-          stats={stats}
-        />
-      </div>
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-canvas text-fg-primary">
+      {/* Slim 56px Floating Glass TopBar */}
+      <TopBar
+        onOpenCommandPalette={() => setCmdOpen(true)}
+        user={user}
+        stats={stats}
+      />
 
-      {/* Mobile Drawer Navigation */}
-      <Sheet
-        open={mobileNavOpen}
-        onOpenChange={setMobileNavOpen}
-        side="left"
-        className="max-w-[272px] p-0"
-      >
-        <div className="-m-5 h-[calc(100%+2.5rem)]">
-          <Sidebar
-            collapsed={false}
-            mobile
-            onToggleCollapse={() => {}}
-            onNavigate={() => setMobileNavOpen(false)}
-            user={user}
-            stats={stats}
-          />
-        </div>
-      </Sheet>
+      {/* Main Content Area with Dock Bottom Clearance (64px dock + 16px gap + 24px buffer) */}
+      <main className="relative flex-1 pb-[104px]">
+        <RouteTransition>{children}</RouteTransition>
+      </main>
 
-      {/* Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          onOpenMobileNav={() => setMobileNavOpen(true)}
-          onOpenCommandPalette={() => setCmdOpen(true)}
-          liveMeetingsCount={stats?.liveMeetingsCount ?? 0}
-        />
-        <main className="relative flex-1">{children}</main>
-      </div>
+      {/* macOS-style Floating Glass Dock (Desktop) & Bottom Bar + More Sheet (Mobile) */}
+      <FloatingDock user={user} stats={stats} />
 
-      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
+      {/* Global Command Palette (Cmd/Ctrl+K) */}
+      <CommandPalette
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        publicBookingHref={stats?.publicBookingHref}
+        agentBookingHref={stats?.agentBookingHref}
+      />
     </div>
   );
 }

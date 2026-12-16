@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInTimeZone } from "date-fns-tz";
 import {
-  ArrowLeft,
   Briefcase,
   Building2,
   CalendarClock,
@@ -134,16 +133,16 @@ export function ContactTimelineView({
   return (
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div>
-        <Link
-          href="/sales"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Sales Pipeline
-        </Link>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-fg-secondary">
+          <Link href="/sales" className="font-medium transition-colors hover:text-accent">
+            Sales Portal
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-fg-primary">{contact.name}</span>
+        </nav>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+            <h1 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
               {contact.name}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-fg-secondary">

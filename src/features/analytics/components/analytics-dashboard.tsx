@@ -125,7 +125,7 @@ export function AnalyticsDashboard({
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Reports &amp; Analytics
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
@@ -267,7 +267,7 @@ export function AnalyticsDashboard({
       </Card>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Total Booked"
           value={String(report.summary.booked)}
@@ -346,26 +346,26 @@ export function AnalyticsDashboard({
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {activeRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-subtle/30">
-                    <td className="py-2.5 pr-3 font-medium text-fg-primary">
+                  <tr key={row.id} className="h-[60px] transition-colors hover:bg-accent-soft">
+                    <td className="py-3 pr-3 font-medium text-fg-primary">
                       {row.label}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-primary">
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-fg-primary">
                       {row.booked}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-success">
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-success">
                       {row.held}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-warning">
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-warning">
                       {row.noShow}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-primary">
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-fg-primary">
                       {row.showRatePct}%
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-accent">
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-accent">
                       {row.conversionRatePct}%
                     </td>
-                    <td className="py-2.5 pl-3 text-right font-mono tabular-nums text-fg-secondary">
+                    <td className="py-3 pl-3 text-right tabular-nums text-fg-secondary">
                       {row.avgLeadTimeHours}h
                     </td>
                   </tr>
@@ -415,7 +415,7 @@ export function AnalyticsDashboard({
                       key={`${dIdx}-${h}`}
                       title={`${day} ${String(h).padStart(2, "0")}:00 — ${count} booking(s)`}
                       className={cn(
-                        "flex h-7 items-center justify-center rounded-sm border font-mono text-[10px] tabular-nums",
+                        "flex h-7 items-center justify-center rounded-sm border text-[11px] tabular-nums",
                         count === 0
                           ? "border-border-subtle bg-subtle/20 text-fg-tertiary/40"
                           : ratio >= 0.7

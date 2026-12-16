@@ -5,17 +5,17 @@ import type { CampaignColorId } from "@/lib/tokens";
 import { LivePulseDot } from "@/components/motion/primitives";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-xs font-medium transition-colors whitespace-nowrap",
+  "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap",
   {
     variants: {
       variant: {
         neutral: "bg-subtle text-fg-secondary border-border-subtle",
         accent: "bg-accent-soft text-accent border-accent-border",
-        live: "bg-live-soft text-live border-live-border",
+        live: "bg-accent-soft text-accent border-accent-border",
         success: "bg-success-soft text-success border-success-border",
         warning: "bg-warning-soft text-warning border-warning-border",
         danger: "bg-danger-soft text-danger border-danger-border",
-        code: "bg-muted text-fg-primary border-border-default font-mono tracking-tight rounded-sm px-2 py-0.5 tabular-nums",
+        code: "surface-neu-inset text-fg-primary border-border-subtle font-mono tracking-tight rounded-pill px-2.5 py-0.5 tabular-nums",
       },
     },
     defaultVariants: {
@@ -61,10 +61,10 @@ export function StatusPill({ status, label, className, ...props }: StatusPillPro
           aria-hidden="true"
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            cfg.variant === "success" && "bg-success",
-            cfg.variant === "warning" && "bg-warning",
-            cfg.variant === "danger" && "bg-danger",
-            cfg.variant === "neutral" && "bg-fg-tertiary",
+            cfg.variant === "success" && "bg-success-dot",
+            cfg.variant === "warning" && "bg-warning-dot",
+            cfg.variant === "danger" && "bg-danger-dot",
+            cfg.variant === "neutral" && "bg-fg-muted",
           )}
         />
       )}

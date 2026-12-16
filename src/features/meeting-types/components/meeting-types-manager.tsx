@@ -352,16 +352,17 @@ export function MeetingTypesManager({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-xs text-fg-secondary">
+            <Link href="/settings" className="font-medium transition-colors hover:text-accent">
+              Settings
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-medium text-fg-primary">Meeting Types</span>
+          </nav>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent">External Public Booking</Badge>
-            <Link
-              href="/settings"
-              className="text-xs text-fg-tertiary hover:text-fg-primary"
-            >
-              ← Back to Settings
-            </Link>
           </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-1.5 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Meeting Types &amp; Public Booking Links
           </h1>
           <p className="mt-0.5 text-sm text-fg-secondary">
@@ -512,7 +513,7 @@ export function MeetingTypesManager({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {data.meetingTypes.map((mt) => {
             const loc = LOCATION_META[mt.locationType];
             const LocIcon = loc.icon;
@@ -661,7 +662,7 @@ export function MeetingTypesManager({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-canvas/70 backdrop-blur-xs" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="surface-glass fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-card border border-border-default shadow-2xl focus:outline-none"
+            className="surface-glass fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-card border border-border-default focus:outline-none"
           >
             <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4">
               <Dialog.Title className="text-base font-semibold text-fg-primary">
@@ -979,7 +980,7 @@ export function MeetingTypesManager({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-canvas/70 backdrop-blur-xs" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="surface-glass fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-card border border-border-default p-5 shadow-2xl focus:outline-none"
+            className="surface-glass fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-card border border-border-default p-6 focus:outline-none"
           >
             {embedTarget && (() => {
               const iframeCode = buildInlineIframeSnippet({

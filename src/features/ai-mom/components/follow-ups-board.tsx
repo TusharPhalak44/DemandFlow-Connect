@@ -81,7 +81,7 @@ export function FollowUpsBoard({
     <PageTransition className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Follow-ups &amp; Minutes
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">

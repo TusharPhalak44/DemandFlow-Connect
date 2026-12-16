@@ -172,7 +172,7 @@ export function MeetingsHubClient({
               <StatusPill status="live" label={`${liveRooms.length} live call`} />
             )}
           </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-fg-primary">
+          <h1 className="mt-1.5 text-[26px] leading-[1.25] font-semibold tracking-[-0.025em] text-fg-primary">
             Meetings &amp; Video Rooms
           </h1>
           <p className="mt-0.5 text-sm text-fg-secondary">

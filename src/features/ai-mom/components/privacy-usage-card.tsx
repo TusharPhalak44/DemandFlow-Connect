@@ -177,36 +177,36 @@ export function PrivacyUsageCard({
               <Sparkles className="h-3.5 w-3.5 text-accent" />
               Organization AI Usage &amp; Cost
             </span>
-            <span className="font-mono text-xs font-semibold text-fg-primary">
+            <span className="text-xs font-semibold text-fg-primary tabular-nums">
               Total Est. ${initialData.usageSummary.totalCostUsd.toFixed(4)}
             </span>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-control bg-subtle/40 p-2">
-              <div className="font-mono text-sm font-semibold text-fg-primary">
+            <div className="surface-neu-inset rounded-control p-2.5">
+              <div className="text-sm font-semibold text-fg-primary tabular-nums">
                 {initialData.usageSummary.totalCalls}
               </div>
-              <div className="text-[11px] text-fg-tertiary">AI Operations</div>
+              <div className="text-[11px] text-fg-secondary">AI Operations</div>
             </div>
-            <div className="rounded-control bg-subtle/40 p-2">
-              <div className="font-mono text-sm font-semibold text-fg-primary">
+            <div className="surface-neu-inset rounded-control p-2.5">
+              <div className="text-sm font-semibold text-fg-primary tabular-nums">
                 {Math.round(initialData.usageSummary.totalAudioSeconds / 60)}m
               </div>
-              <div className="text-[11px] text-fg-tertiary">Audio Processed</div>
+              <div className="text-[11px] text-fg-secondary">Audio Processed</div>
             </div>
-            <div className="rounded-control bg-subtle/40 p-2">
-              <div className="font-mono text-sm font-semibold text-fg-primary">
+            <div className="surface-neu-inset rounded-control p-2.5">
+              <div className="text-sm font-semibold text-fg-primary tabular-nums">
                 {initialData.usageSummary.totalTokens.toLocaleString()}
               </div>
-              <div className="text-[11px] text-fg-tertiary">LLM Tokens</div>
+              <div className="text-[11px] text-fg-secondary">LLM Tokens</div>
             </div>
           </div>
 
           {providers.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-2.5 text-[11px] text-fg-secondary">
               {providers.map(([prov, stats]) => (
-                <Badge key={prov} variant="neutral" className="font-mono">
+                <Badge key={prov} variant="neutral" className="tabular-nums">
                   {prov}: {stats.calls} calls · ${stats.costUsd.toFixed(4)}
                 </Badge>
               ))}

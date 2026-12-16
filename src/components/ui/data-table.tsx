@@ -43,9 +43,9 @@ export function DataTable<T extends { id: string }>({
   filterOptions,
   filterPredicate,
   rowActions,
-  maxHeightClass = "max-h-[420px]",
+  maxHeightClass = "max-h-[480px]",
   emptyTitle = "No matching records",
-  emptyDescription = "Try clearing your search query or adjusting the active column filter.",
+  emptyDescription = "Try clearing your search query or adjusting the active filter.",
   className,
 }: DataTableProps<T>) {
   const [query, setQuery] = React.useState("");
@@ -70,7 +70,7 @@ export function DataTable<T extends { id: string }>({
       )}
     >
       {(searchFilter || filterOptions) && (
-        <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-border-subtle px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           {searchFilter ? (
             <div className="w-full sm:max-w-xs">
               <Input
@@ -87,7 +87,7 @@ export function DataTable<T extends { id: string }>({
 
           {filterOptions && filterOptions.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1 text-xs text-fg-tertiary">
+              <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-fg-secondary">
                 <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {filterLabel}:
               </span>
@@ -95,10 +95,10 @@ export function DataTable<T extends { id: string }>({
                 type="button"
                 onClick={() => setActiveFilter("all")}
                 className={cn(
-                  "rounded-pill px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  "rounded-pill px-3 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer",
                   activeFilter === "all"
-                    ? "bg-accent-soft text-accent"
-                    : "bg-subtle text-fg-secondary hover:text-fg-primary",
+                    ? "surface-neu-inset text-accent"
+                    : "text-fg-secondary hover:bg-accent-soft hover:text-fg-primary",
                 )}
               >
                 All
@@ -109,10 +109,10 @@ export function DataTable<T extends { id: string }>({
                   type="button"
                   onClick={() => setActiveFilter(opt.value)}
                   className={cn(
-                    "rounded-pill px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    "rounded-pill px-3 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer",
                     activeFilter === opt.value
-                      ? "bg-accent-soft text-accent"
-                      : "bg-subtle text-fg-secondary hover:text-fg-primary",
+                      ? "surface-neu-inset text-accent"
+                      : "text-fg-secondary hover:bg-accent-soft hover:text-fg-primary",
                   )}
                 >
                   {opt.label}
@@ -137,7 +137,7 @@ export function DataTable<T extends { id: string }>({
                     setQuery("");
                     setActiveFilter("all");
                   }}
-                  className="rounded-control bg-subtle px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-elevated cursor-pointer"
+                  className="surface-neu-button rounded-control px-3.5 py-1.5 text-xs font-medium text-fg-primary cursor-pointer"
                 >
                   Reset filters
                 </button>
@@ -148,14 +148,14 @@ export function DataTable<T extends { id: string }>({
       ) : (
         <div className={cn("overflow-auto", maxHeightClass)}>
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-muted/95 backdrop-blur-sm">
+            <thead className="sticky top-0 z-10 bg-surface">
               <tr className="border-b border-border-subtle">
                 {columns.map((col) => (
                   <th
                     key={col.key}
                     scope="col"
                     className={cn(
-                      "px-4 py-2.5 text-[11px] font-semibold tracking-wider text-fg-tertiary uppercase",
+                      "px-6 py-3.5 text-xs font-medium tracking-[0.06em] text-fg-secondary uppercase",
                       col.align === "right" && "text-right",
                       col.className,
                     )}
@@ -166,7 +166,7 @@ export function DataTable<T extends { id: string }>({
                 {rowActions && (
                   <th
                     scope="col"
-                    className="px-4 py-2.5 text-right text-[11px] font-semibold tracking-wider text-fg-tertiary uppercase"
+                    className="px-6 py-3.5 text-right text-xs font-medium tracking-[0.06em] text-fg-secondary uppercase"
                   >
                     Actions
                   </th>
@@ -177,13 +177,13 @@ export function DataTable<T extends { id: string }>({
               {filtered.map((row) => (
                 <tr
                   key={row.id}
-                  className="group transition-colors duration-150 hover:bg-subtle/55"
+                  className="group h-[60px] transition-colors duration-150 hover:bg-accent-soft"
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
                       className={cn(
-                        "px-4 py-3 text-sm text-fg-primary",
+                        "px-6 py-3 text-sm text-fg-primary",
                         col.align === "right" && "text-right tabular-nums",
                         col.className,
                       )}
@@ -192,8 +192,8 @@ export function DataTable<T extends { id: string }>({
                     </td>
                   ))}
                   {rowActions && (
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center justify-end gap-1 opacity-85 transition-opacity group-hover:opacity-100">
+                    <td className="px-6 py-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-1 opacity-85 transition-opacity duration-150 group-hover:opacity-100">
                         {rowActions(row)}
                       </div>
                     </td>
