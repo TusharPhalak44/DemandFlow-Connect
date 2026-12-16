@@ -112,7 +112,6 @@ export function TopBar({
           <Popover.Trigger asChild>
             <button
               type="button"
-              aria-label={`${orgName} — Switch workspace`}
               className="flex items-center gap-2.5 rounded-control px-1.5 py-1 text-left transition-colors hover:bg-accent-soft/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <BrandMark size={28} />
@@ -124,6 +123,7 @@ export function TopBar({
                   DemandFlow Connect
                 </div>
               </div>
+              <span className="sr-only">Switch workspace ({orgName})</span>
               <ChevronsUpDown className="hidden h-3.5 w-3.5 shrink-0 text-fg-secondary sm:block" strokeWidth={1.5} />
             </button>
           </Popover.Trigger>
@@ -217,14 +217,14 @@ export function TopBar({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={
-                unreadCount > 0
-                  ? `Notifications (${unreadCount} unread)`
-                  : "Notifications"
-              }
               className="relative h-9 w-9"
             >
               <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <span className="sr-only">
+                {unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : "Notifications"}
+              </span>
               {unreadCount > 0 && (
                 <span
                   aria-hidden="true"
@@ -313,7 +313,6 @@ export function TopBar({
             <Popover.Trigger asChild>
               <button
                 type="button"
-                aria-label={`${user.name} · Account profile menu`}
                 className="flex h-9 items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-accent-soft/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Avatar
@@ -326,6 +325,7 @@ export function TopBar({
                 <span className="hidden max-w-[110px] truncate text-xs font-medium text-fg-primary md:inline">
                   {user.name}
                 </span>
+                <span className="sr-only">Account profile menu for {user.name}</span>
               </button>
             </Popover.Trigger>
             <Popover.Portal>
@@ -388,12 +388,12 @@ export function TopBar({
         <Button
           asChild
           size="md"
-          aria-label="Meetings"
           className="h-[36px] w-[36px] gap-1.5 p-0 sm:w-auto sm:px-3.5"
         >
           <Link href="/meetings">
             <Video className="h-4 w-4" strokeWidth={1.75} />
             <span className="hidden sm:inline">Meetings</span>
+            <span className="sr-only sm:hidden">Meetings</span>
           </Link>
         </Button>
       </div>

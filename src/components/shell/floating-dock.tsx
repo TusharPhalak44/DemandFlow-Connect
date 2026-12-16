@@ -604,7 +604,6 @@ export function FloatingDock({ user, stats }: FloatingDockProps) {
                           )}
                           strokeWidth={2}
                         />
-                        {badgeNode}
                       </button>
                     ) : (
                       <Link
@@ -622,9 +621,9 @@ export function FloatingDock({ user, stats }: FloatingDockProps) {
                         className={tileClasses}
                       >
                         <Icon className={sizeConfig.icon} strokeWidth={1.6} />
-                        {badgeNode}
                       </Link>
                     )}
+                    {badgeNode}
                   </motion.div>
 
                   {/* 4px Active Accent Dot */}
