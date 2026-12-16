@@ -50,7 +50,7 @@ const ROOM_BOOKING_INCLUDE = {
       code: true,
       name: true,
       colorId: true,
-      client: { select: { name: true } },
+      client: { select: { id: true, managerId: true, name: true } },
     },
   },
   meetingType: {
@@ -91,9 +91,57 @@ export async function resolveRoomCaller(params: {
     throw new RoomAccessError(404, "Meeting room not found.");
   }
 
-  // 1. Authenticated org member
+  // 1. Authenticated org member (unless explicitly presenting a guestToken in URL)
   const user = params.session?.user;
-  if (user?.id && user.orgId && user.orgId === booking.orgId) {
+  if (!params.guestToken && user?.id && user.orgId && user.orgId === booking.orgId) {
+    if (user.role === "CLIENT_VIEWER") {
+      throw new RoomAccessError(
+        403,
+        "Forbidden: client viewers cannot access live meeting rooms.",
+      );
+    }
+
+    if (
+      user.role === "CAMPAIGN_MANAGER" &&
+      user.id !== booking.hostUserId &&
+      booking.campaign?.client?.managerId !== user.id
+    ) {
+      throw new RoomAccessError(
+        403,
+        "Forbidden: you do not have access to this client's meeting room.",
+      );
+    }
+
+    if (user.role === "REP" && user.id !== booking.hostUserId) {
+      throw new RoomAccessError(
+        403,
+        "Forbidden: reps can only join their own hosted meeting rooms.",
+      );
+    }
+
+    if (user.role === "AGENT" && booking.bookedByUserId !== user.id) {
+      if (!booking.campaignId) {
+        throw new RoomAccessError(
+          403,
+          "Forbidden: agents can only join rooms for bookings they scheduled.",
+        );
+      }
+      const member = await prisma.campaignMember.findFirst({
+        where: {
+          orgId: booking.orgId,
+          campaignId: booking.campaignId,
+          userId: user.id,
+        },
+        select: { id: true },
+      });
+      if (!member) {
+        throw new RoomAccessError(
+          403,
+          "Forbidden: agents can only join rooms for their assigned campaigns.",
+        );
+      }
+    }
+
     const isHost =
       user.id === booking.hostUserId ||
       user.role === "ADMIN" ||
