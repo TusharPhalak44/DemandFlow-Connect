@@ -196,6 +196,7 @@ function assertActorCanAccessBooking(
   actor: SessionActor,
   booking: LoadedBooking,
   requireMutate: boolean,
+  assignedClientId?: string | null,
 ) {
   if (booking.orgId !== actor.orgId) {
     throw new AuthError(403, "Forbidden: booking belongs to another organization.");
@@ -229,9 +230,16 @@ function assertActorCanAccessBooking(
     return;
   }
 
-  // CLIENT_VIEWER: read-only
+  // CLIENT_VIEWER: read-only & strictly scoped to their assigned clientId
   if (requireMutate) {
     throw new AuthError(403, "Forbidden: Client Viewers have read-only access.");
+  }
+  const bookingClientId = booking.campaign?.client?.id ?? null;
+  if (!assignedClientId || !bookingClientId || bookingClientId !== assignedClientId) {
+    throw new AuthError(
+      403,
+      "Forbidden: client viewers may only access bookings for their assigned client workspace.",
+    );
   }
 }
 
@@ -335,22 +343,39 @@ export async function getBookingDetailForActor(
   });
   if (!booking) throw new BookingNotFoundError();
 
-  assertActorCanAccessBooking(actor, booking, false);
+  let assignedClientId: string | null = null;
+  if (actor.role === "CLIENT_VIEWER") {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: actor.id },
+      select: { clientId: true },
+    });
+    assignedClientId = dbUser?.clientId ?? null;
+  }
+
+  assertActorCanAccessBooking(actor, booking, false, assignedClientId);
+
+  const isClientViewer = actor.role === "CLIENT_VIEWER";
 
   const [logs, recordings, roomMessagesCount] = await Promise.all([
-    prisma.auditLog.findMany({
-      where: { orgId: actor.orgId, entity: "Booking", entityId: booking.id },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-      include: { actor: { select: { name: true, email: true } } },
-    }),
-    prisma.meetingRecording.findMany({
-      where: { orgId: actor.orgId, bookingId: booking.id },
-      orderBy: { startedAt: "desc" },
-    }),
-    prisma.roomMessage.count({
-      where: { orgId: actor.orgId, bookingId: booking.id },
-    }),
+    isClientViewer
+      ? Promise.resolve([])
+      : prisma.auditLog.findMany({
+          where: { orgId: actor.orgId, entity: "Booking", entityId: booking.id },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          include: { actor: { select: { name: true, email: true } } },
+        }),
+    isClientViewer
+      ? Promise.resolve([])
+      : prisma.meetingRecording.findMany({
+          where: { orgId: actor.orgId, bookingId: booking.id },
+          orderBy: { startedAt: "desc" },
+        }),
+    isClientViewer
+      ? Promise.resolve(0)
+      : prisma.roomMessage.count({
+          where: { orgId: actor.orgId, bookingId: booking.id },
+        }),
   ]);
 
   const token = createBookingManageToken({
@@ -381,10 +406,12 @@ export async function getBookingDetailForActor(
     outcomeNotes: booking.outcomeNotes,
     rescheduleCount: booking.rescheduleCount,
     googleEventId: booking.googleEventId,
-    roomUrl: buildBookingRoomUrl(booking.campaign?.code ?? "meeting", booking.id),
-    guestJoinUrl: buildGuestRoomJoinUrl(booking.id, guestRoomToken),
-    manageUrl: buildBookingManageUrl(token),
-    canMutate: actor.role !== "CLIENT_VIEWER",
+    roomUrl: isClientViewer
+      ? ""
+      : buildBookingRoomUrl(booking.campaign?.code ?? "meeting", booking.id),
+    guestJoinUrl: isClientViewer ? "" : buildGuestRoomJoinUrl(booking.id, guestRoomToken),
+    manageUrl: isClientViewer ? "" : buildBookingManageUrl(token),
+    canMutate: !isClientViewer,
     roomMessagesCount,
     recordings: recordings.map((r) => ({
       id: r.id,
