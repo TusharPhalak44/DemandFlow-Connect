@@ -8,6 +8,7 @@ export interface AvatarProps {
   size?: "xs" | "sm" | "md" | "lg";
   online?: boolean;
   highlighted?: boolean;
+  decorative?: boolean;
   className?: string;
 }
 
@@ -24,12 +25,15 @@ export function Avatar({
   size = "sm",
   online = false,
   highlighted = false,
+  decorative = false,
   className,
 }: AvatarProps) {
   return (
     <span
-      title={name}
-      aria-label={name}
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative ? true : undefined}
+      title={decorative ? undefined : name}
+      aria-label={decorative ? undefined : name}
       data-campaign={colorId}
       className={cn(
         "avatar-tonal relative inline-flex shrink-0 items-center justify-center rounded-pill font-semibold tracking-tight select-none transition-transform duration-150",

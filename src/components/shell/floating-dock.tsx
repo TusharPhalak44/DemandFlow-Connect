@@ -447,14 +447,14 @@ export function FloatingDock({ user, stats }: FloatingDockProps) {
             const badgeNode =
               typeof entry.badgeCount === "number" && entry.badgeCount > 0 ? (
                 <span
-                  aria-label={`${entry.badgeCount} ${entry.label.toLowerCase()}`}
+                  aria-hidden="true"
                   className="pointer-events-none absolute -top-1 -right-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-foreground tabular-nums"
                 >
                   {entry.badgeCount > 99 ? "99+" : entry.badgeCount}
                 </span>
               ) : entry.live ? (
                 <span
-                  aria-label="Live meeting in progress"
+                  aria-hidden="true"
                   className="pointer-events-none absolute top-1 right-1 flex h-2.5 w-2.5 items-center justify-center"
                 >
                   <span className="animate-live-ring absolute inset-0 rounded-full bg-accent opacity-75" />
@@ -542,11 +542,14 @@ export function FloatingDock({ user, stats }: FloatingDockProps) {
                                   <div className="flex items-center gap-1.5 text-[13px] font-medium">
                                     <span className="truncate">{sub.label}</span>
                                     {sub.external && (
-                                      <ExternalLink
-                                        className="h-3 w-3 shrink-0 text-fg-secondary"
-                                        strokeWidth={1.6}
-                                        aria-label="Opens in new tab"
-                                      />
+                                      <>
+                                        <ExternalLink
+                                          aria-hidden="true"
+                                          className="h-3 w-3 shrink-0 text-fg-secondary"
+                                          strokeWidth={1.6}
+                                        />
+                                        <span className="sr-only">(opens in new tab)</span>
+                                      </>
                                     )}
                                   </div>
                                   <p className="truncate text-[11px] text-fg-secondary">
@@ -673,7 +676,7 @@ export function FloatingDock({ user, stats }: FloatingDockProps) {
         {user?.role !== "CLIENT_VIEWER" && (
           <button
             type="button"
-            aria-label="More navigation"
+            aria-label="More pages"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen(true)}
             className={cn(

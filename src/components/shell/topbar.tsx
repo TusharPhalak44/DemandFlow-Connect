@@ -112,7 +112,7 @@ export function TopBar({
           <Popover.Trigger asChild>
             <button
               type="button"
-              aria-label="Workspace switcher"
+              aria-label={`${orgName} — Switch workspace`}
               className="flex items-center gap-2.5 rounded-control px-1.5 py-1 text-left transition-colors hover:bg-accent-soft/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <BrandMark size={28} />
@@ -217,13 +217,17 @@ export function TopBar({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Notifications"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : "Notifications"
+              }
               className="relative h-9 w-9"
             >
               <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
               {unreadCount > 0 && (
                 <span
-                  aria-label={`${unreadCount} unread notifications`}
+                  aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-foreground tabular-nums"
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
@@ -309,7 +313,7 @@ export function TopBar({
             <Popover.Trigger asChild>
               <button
                 type="button"
-                aria-label="Account profile menu"
+                aria-label={`${user.name} · Account profile menu`}
                 className="flex h-9 items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-accent-soft/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Avatar
@@ -317,6 +321,7 @@ export function TopBar({
                   colorId={user.avatarColor}
                   size="sm"
                   online
+                  decorative
                 />
                 <span className="hidden max-w-[110px] truncate text-xs font-medium text-fg-primary md:inline">
                   {user.name}
@@ -383,7 +388,7 @@ export function TopBar({
         <Button
           asChild
           size="md"
-          aria-label="Open meetings"
+          aria-label="Meetings"
           className="h-[36px] w-[36px] gap-1.5 p-0 sm:w-auto sm:px-3.5"
         >
           <Link href="/meetings">
