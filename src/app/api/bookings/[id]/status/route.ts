@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { AuthError } from "@/features/auth/server/permissions";
+import { AuthError, requireRole } from "@/features/auth/server/permissions";
 import {
   BookingNotFoundError,
   BookingStateError,
@@ -19,6 +19,7 @@ export async function PATCH(
 ) {
   try {
     const session = await auth();
+    requireRole(session, ["ADMIN", "CAMPAIGN_MANAGER", "REP", "AGENT"]);
     const { id } = await context.params;
     const raw = await request.json();
     const parsed = outcomeBodySchema.safeParse(raw);
