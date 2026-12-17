@@ -193,7 +193,7 @@ export function DataTable<T extends { id: string }>({
                   ))}
                   {rowActions && (
                     <td className="px-6 py-3 text-right">
-                      <div className="inline-flex items-center justify-end gap-1 opacity-85 transition-opacity duration-150 group-hover:opacity-100">
+                      <div className="inline-flex items-center justify-end gap-1">
                         {rowActions(row)}
                       </div>
                     </td>
