@@ -555,7 +555,24 @@ export function MeetingRoomExperience({
       setLocalIdentity(tokenResponse.identity);
       setConnectionMode(tokenResponse.mode);
 
-      if (tokenResponse.mode === "local_preview" || !tokenResponse.token || !tokenResponse.wsUrl) {
+      const hasWebRtc =
+        typeof window !== "undefined" && typeof window.RTCPeerConnection === "function";
+
+      if (
+        !hasWebRtc ||
+        tokenResponse.mode === "local_preview" ||
+        !tokenResponse.token ||
+        !tokenResponse.wsUrl
+      ) {
+        if (!hasWebRtc) {
+          setConnectionMode("local_preview");
+          toast({
+            tone: "warning",
+            title: "Joined in browser compatibility mode",
+            description:
+              "LiveKit WebRTC audio/video is unavailable in this browser; chat, lobby, and room controls remain active.",
+          });
+        }
         setTiles([
           {
             identity: tokenResponse.identity,
