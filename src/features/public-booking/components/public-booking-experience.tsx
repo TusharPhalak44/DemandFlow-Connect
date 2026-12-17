@@ -471,6 +471,7 @@ export function PublicBookingExperience({
                         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                           <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">
                             <Combobox
+                              ariaLabel="Select timezone"
                               value={timezone}
                               onChange={handleTimezoneChange}
                               options={tzOptions}

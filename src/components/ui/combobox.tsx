@@ -20,6 +20,7 @@ export interface ComboboxProps {
   searchPlaceholder?: string;
   emptyLabel?: string;
   leadingIcon?: React.ReactNode;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -31,6 +32,7 @@ export function Combobox({
   searchPlaceholder = "Search…",
   emptyLabel = "No matching results.",
   leadingIcon,
+  ariaLabel,
   className,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
@@ -43,6 +45,7 @@ export function Combobox({
         <button
           type="button"
           role="combobox"
+          aria-label={ariaLabel ?? (selected ? selected.label : placeholder)}
           aria-expanded={open}
           aria-controls={listId}
           className={cn(
