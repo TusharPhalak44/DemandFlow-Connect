@@ -246,19 +246,19 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
             {!compact && `–${endLabel}`} · {b.campaignCode}
           </span>
           {b.status === "COMPLETED" && (
-            <span className="shrink-0 text-[9px] font-semibold uppercase opacity-80">
+            <span className="shrink-0 text-[9px] font-semibold uppercase">
               Done
             </span>
           )}
           {b.status === "NO_SHOW" && (
-            <span className="shrink-0 text-[9px] font-semibold uppercase opacity-80">
+            <span className="shrink-0 text-[9px] font-semibold uppercase">
               No-show
             </span>
           )}
         </div>
         <div className="truncate font-medium">{b.prospectName}</div>
         {!compact && (
-          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] opacity-85">
+          <div className="mt-0.5 flex items-center gap-1.5 text-[10px]">
             <Avatar
               name={b.hostName}
               colorId={((b.hostAvatarColor % 12) || 1) as CampaignColorId}
@@ -539,7 +539,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                         <div
                           className={cn(
                             "text-sm font-semibold tabular-nums",
-                            isToday ? "text-accent" : "text-fg-primary",
+                            isToday ? "text-accent-text" : "text-fg-primary",
                           )}
                         >
                           {format(d, "d MMM")}
@@ -692,7 +692,7 @@ export function MasterCalendar({ initialData }: { initialData: MasterCalendarRes
                               setAnchorDate(d);
                               setView("day");
                             }}
-                            className="w-full rounded-[4px] px-1.5 py-0.5 text-left text-[10px] font-medium text-accent hover:bg-accent-soft/40 cursor-pointer"
+                            className="w-full rounded-[4px] px-1.5 py-0.5 text-left text-[10px] font-medium text-accent-text hover:bg-accent-soft/40 cursor-pointer"
                           >
                             +{overflow} more
                           </button>
