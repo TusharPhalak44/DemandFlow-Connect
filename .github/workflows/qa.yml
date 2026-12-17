@@ -1,0 +1,94 @@
+name: DemandFlow Connect QA
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: Typecheck, Lint, Vitest & Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_qa_password
+          POSTGRES_DB: demandflow_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres_qa_password@127.0.0.1:5432/demandflow_qa
+      AUTH_SECRET: ci-qa-only-secret-min-32-characters-long
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      AUTH_URL: http://localhost:3000
+      CRON_SECRET: ci-qa-cron-secret
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (Chromium & WebKit)
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Apply Prisma migrations & seed QA tenant
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          npx tsx prisma/seed.ts
+          npm run seed:qa
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vitest unit & integration suite
+        run: npx vitest run --reporter=default --reporter=json --outputFile=test-results/vitest-results.json
+
+      - name: Build production bundle
+        run: npx next build
+
+      - name: Start production server & run Playwright E2E
+        run: |
+          nohup npm run start > /tmp/next-prod.log 2>&1 &
+          npx wait-on http://localhost:3000/signin -t 45000 || (sleep 5 && curl -f http://localhost:3000/signin)
+          npm run test:e2e
+
+      - name: Generate QA JSON & history metrics
+        if: always()
+        run: npm run qa:report
+
+      - name: Upload Playwright & QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-artifacts
+          path: |
+            test-results/playwright-results.json
+            test-results/vitest-results.json
+            qa/reports/
+          retention-days: 14

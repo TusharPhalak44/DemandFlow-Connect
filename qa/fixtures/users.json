@@ -1,0 +1,59 @@
+{
+  "organization": {
+    "slug": "taraj-global",
+    "name": "TaRaj Global"
+  },
+  "users": [
+    {
+      "key": "admin",
+      "email": "qa-admin@example.test",
+      "username": "qa-admin",
+      "name": "QA Admin",
+      "title": "QA Workspace Administrator",
+      "role": "ADMIN",
+      "timezone": "Asia/Kolkata",
+      "avatarColor": 1
+    },
+    {
+      "key": "manager",
+      "email": "qa-manager@example.test",
+      "username": "qa-manager",
+      "name": "QA Manager",
+      "title": "QA Campaign Manager",
+      "role": "CAMPAIGN_MANAGER",
+      "timezone": "Europe/London",
+      "avatarColor": 2
+    },
+    {
+      "key": "rep",
+      "email": "qa-rep@example.test",
+      "username": "qa-rep",
+      "name": "QA Rep Host",
+      "title": "QA Solutions Consultant",
+      "publicBio": "QA fixture rep profile for public booking and meeting room regression tests.",
+      "role": "REP",
+      "timezone": "Asia/Kolkata",
+      "avatarColor": 3
+    },
+    {
+      "key": "agent",
+      "email": "qa-agent@example.test",
+      "username": null,
+      "name": "QA Agent",
+      "title": "QA Booking SDR",
+      "role": "AGENT",
+      "timezone": "America/New_York",
+      "avatarColor": 4
+    },
+    {
+      "key": "clientViewer",
+      "email": "qa-client-viewer@example.test",
+      "username": null,
+      "name": "QA Client Viewer",
+      "title": "QA Executive Stakeholder",
+      "role": "CLIENT_VIEWER",
+      "timezone": "UTC",
+      "avatarColor": 5
+    }
+  ]
+}

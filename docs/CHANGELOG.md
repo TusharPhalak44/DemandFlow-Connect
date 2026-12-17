@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-17 — Full QA Regression & Bugfix Verification (`qa/full-regression`)
+
+### Added
+- **QA Tenant Seed, Fixtures & Cleanup (`prisma/seed-qa.ts`, `prisma/cleanup-qa.ts`, `qa/fixtures/`)**: Idempotent synthetic QA client (`9999`), campaign (`9999-01`), meeting type (`qa-discovery-30`), and 5 role-scoped QA users (`qa-*@example.test`) plus `npm run seed:qa` and `npm run qa:cleanup` scripts.
+- **Vitest & Playwright Regression Suites (`tests/`, `e2e/`)**:
+  - Added Vitest suites for DST/hold/concurrency slot engine edge cases (`tests/slot-engine-edge.test.ts`), sequential code generation & slug rotation expiry (`tests/codes-and-slug-rotation.test.ts`), and all 59 non-NextAuth API routes x 5 roles (`tests/api-rbac.test.ts`).
+  - Added Playwright end-to-end specs (`e2e/01`–`e2e/06`) across `chromium-desktop` (1440px), `webkit-desktop` (1440px), and `mobile-375` (375px), plus read-only hosted `@prod-smoke` (`e2e/prod-smoke.spec.ts`) and `@axe-core/playwright` WCAG AA accessibility sweeps.
+- **QA Reporting & CI (`scripts/qa-report.mjs`, `qa/coverage-matrix.md`, `qa/reports/`, `.github/workflows/qa.yml`)**: Generated machine-readable (`2026-12-16-qa-run.json`, `history.csv`) and markdown (`2026-12-16-qa-run.md`) regression reports (**177 passed, 0 failed, 22 key/viewport-skipped** locally; **3/3 `@prod-smoke` passed** against `https://demandflow-connect-quality26.vercel.app`) plus PR CI workflow running `typecheck`, `lint`, Vitest, `next build`, and Playwright.
+
+### Fixed
+- **RBAC & Tenant Isolation**: Blocked `CLIENT_VIEWER` & unauthorized roles from `/api/rooms/[bookingId]/*` (`65aa71e`), scoped `CLIENT_VIEWER` booking detail access & hid internal links (`8cbbe69`), checked RBAC prior to payload validation on booking mutations (`2aa2698`), and returned explicit `403` on Google Calendar OAuth routes (`b0a4bbc`).
+- **Scheduling, Codes & Rooms**: Enforced active holds & rep availability for `AGENT_PICKS` (`204ed49`), prevented sequential client code collision on `9999` (`ea1070b`), mapped missing LiveKit participant/room moderation errors to `404`/`502` (`c1c9b86`), persisted room `guestSessionId` in `sessionStorage` (`23c47c7`), added graceful WebRTC compatibility fallback (`ef1f073`), and fixed duplicate React keys when adding campaign intake fields rapidly (`310bae3`).
+- **WCAG AA Accessibility**: Resolved `aria-prohibited-attr`, `label-content-name-mismatch`, `button-name`, and `color-contrast` violations across `Avatar`, `Toast`, `Topbar`, `FloatingDock`, `Badge`, `DataTable`, `MasterCalendar`, and `Combobox` (`b82769c`, `0721cf9`, `9063df0`, `85f4041`, `50c69ee`, `927dff7`).
+
 ## 2026-12-09 — Phase 6: Sales Portal, Live Analytics, Client Portal, Notifications & Production Launch
 
 ### Added

@@ -1,0 +1,718 @@
+{
+  "generatedAt": "2026-12-17T15:28:55.542Z",
+  "date": "2026-12-17",
+  "sha": "927dff7",
+  "env": "local-prod",
+  "totals": {
+    "passed": 177,
+    "failed": 0,
+    "skipped": 22
+  },
+  "vitest": {
+    "passed": 133,
+    "failed": 0,
+    "skipped": 0,
+    "files": [
+      {
+        "name": "tests\\api-rbac.test.ts",
+        "status": "passed",
+        "numPassing": 11,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "tests\\codes-and-slug-rotation.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "tests\\slot-engine-edge.test.ts",
+        "status": "passed",
+        "numPassing": 6,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\lib\\appearance-palette.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\lib\\rbac-audit.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\lib\\security.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\lib\\tokens.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\components\\shell\\dock-nav-config.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\ai-mom\\lib\\mom-schema-and-pii.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\ai-mom\\server\\ai-job-queue.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\ai-mom\\server\\consent-gating.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\analytics\\lib\\compute-analytics.test.ts",
+        "status": "passed",
+        "numPassing": 2,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\bookings\\server\\reschedule-conflict.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\bookings\\lib\\manage-token.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\auth\\server\\adapter.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\auth\\server\\permissions.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\auth\\server\\rbac-scope.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\auth\\lib\\dev-login.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\calendar\\server\\token-crypto.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\emails\\lib\\ics.test.ts",
+        "status": "passed",
+        "numPassing": 2,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\clients\\lib\\codes.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\clients\\server\\client-service.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\clients\\server\\tx-retry.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\reminders\\lib\\reminder-timing.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\portal\\server\\isolation.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\public-booking\\lib\\embed-widget.test.ts",
+        "status": "passed",
+        "numPassing": 4,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\public-booking\\lib\\public-slots-timezone.test.ts",
+        "status": "passed",
+        "numPassing": 2,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\public-booking\\server\\rate-limit-and-abuse.test.ts",
+        "status": "passed",
+        "numPassing": 5,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\rooms\\lib\\room-token.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\rooms\\server\\degradation.test.ts",
+        "status": "passed",
+        "numPassing": 1,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\rooms\\server\\livekit-grants.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\rooms\\server\\lobby-and-lifecycle.test.ts",
+        "status": "passed",
+        "numPassing": 3,
+        "numFailing": 0,
+        "numSkipped": 0
+      },
+      {
+        "name": "src\\features\\scheduling\\lib\\compute-slots.test.ts",
+        "status": "passed",
+        "numPassing": 6,
+        "numFailing": 0,
+        "numSkipped": 0
+      }
+    ]
+  },
+  "playwright": {
+    "passed": 44,
+    "failed": 0,
+    "skipped": 22,
+    "suites": [
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > unauthenticated visitors are redirected to /signin for protected routes",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1099
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > unauthenticated visitors are redirected to /signin for protected routes",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1380
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > unauthenticated visitors are redirected to /signin for protected routes",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1084
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > AGENT role is blocked from /settings and Admin-only APIs",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1347
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > AGENT role is blocked from /settings and Admin-only APIs",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1705
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > AGENT role is blocked from /settings and Admin-only APIs",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1199
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Settings Appearance tab updates theme mode & palette preset and persists via API",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 2517
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Settings Appearance tab updates theme mode & palette preset and persists via API",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 3709
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Settings Appearance tab updates theme mode & palette preset and persists via API",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 2478
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Resend transactional email delivery smoke test",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 146
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Resend transactional email delivery smoke test",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 250
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Resend transactional email delivery smoke test",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 143
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > S3 cloud recording upload and presigned download smoke test",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 140
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > S3 cloud recording upload and presigned download smoke test",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 217
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > S3 cloud recording upload and presigned download smoke test",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 159
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Turnstile CAPTCHA challenge renders when configured",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 138
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Turnstile CAPTCHA challenge renders when configured",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 207
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Turnstile CAPTCHA challenge renders when configured",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 139
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Google Calendar connected OAuth token live free/busy sync",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 1103
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Google Calendar connected OAuth token live free/busy sync",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 1691
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Google Calendar connected OAuth token live free/busy sync",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 1282
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Sentry error telemetry DSN active check",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 134
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Sentry error telemetry DSN active check",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 213
+      },
+      {
+        "file": "01-auth-rbac-and-settings.spec.ts",
+        "title": "01-auth-rbac-and-settings.spec.ts > 1. Sign-in, Role Gates, Settings & Key-Blocked Checks > Sentry error telemetry DSN active check",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 142
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA client, updates details, and soft-archives instead of hard-deleting",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 2510
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA client, updates details, and soft-archives instead of hard-deleting",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 3757
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA client, updates details, and soft-archives instead of hard-deleting",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 2385
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA campaign, reorders intake form fields, rotates slug to Link Expired, and archives",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 3486
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA campaign, reorders intake form fields, rotates slug to Link Expired, and archives",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 8611
+      },
+      {
+        "file": "02-clients-campaigns-crud.spec.ts",
+        "title": "02-clients-campaigns-crud.spec.ts > 2. Clients & Campaigns CRUD, Archive (never delete), Intake Reorder & Slug Rotation > creates a QA campaign, reorders intake form fields, rotates slug to Link Expired, and archives",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 3391
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 3. Agent books via /book/qa-9999-01-desk (slot, intake, confirm) and booking appears on /calendar",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 2623
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 3. Agent books via /book/qa-9999-01-desk (slot, intake, confirm) and booking appears on /calendar",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 4186
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 3. Agent books via /book/qa-9999-01-desk (slot, intake, confirm) and booking appears on /calendar",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 2401
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 4. Public /meet/qa-rep/qa-discovery-30 switches timezones, books, reschedules, and cancels via manage link",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 3313
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 4. Public /meet/qa-rep/qa-discovery-30 switches timezones, books, reschedules, and cancels via manage link",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 5654
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 4. Public /meet/qa-rep/qa-discovery-30 switches timezones, books, reschedules, and cancels via manage link",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 3291
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 5. Embed widget loads cleanly inside a plain external HTML test page",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1116
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 5. Embed widget loads cleanly inside a plain external HTML test page",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1035
+      },
+      {
+        "file": "03-agent-and-public-booking.spec.ts",
+        "title": "03-agent-and-public-booking.spec.ts > 3, 4 & 5. Agent Booking, Public /meet Reschedule/Cancel, and Embed Widget > 5. Embed widget loads cleanly inside a plain external HTML test page",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1077
+      },
+      {
+        "file": "04-room-two-participants.spec.ts",
+        "title": "04-room-two-participants.spec.ts > 6. Meeting Room Two-Participant Flow (Pre-join, Lobby Admit/Deny, Chat, Raise Hand, Mute/Remove, End) > Host and Guest execute pre-join, waiting room deny & admit, chat persistence, raise hand, mute/remove APIs, and End for all",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 10126
+      },
+      {
+        "file": "04-room-two-participants.spec.ts",
+        "title": "04-room-two-participants.spec.ts > 6. Meeting Room Two-Participant Flow (Pre-join, Lobby Admit/Deny, Chat, Raise Hand, Mute/Remove, End) > Host and Guest execute pre-join, waiting room deny & admit, chat persistence, raise hand, mute/remove APIs, and End for all",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 20225
+      },
+      {
+        "file": "04-room-two-participants.spec.ts",
+        "title": "04-room-two-participants.spec.ts > 6. Meeting Room Two-Participant Flow (Pre-join, Lobby Admit/Deny, Chat, Raise Hand, Mute/Remove, End) > Host and Guest execute pre-join, waiting room deny & admit, chat persistence, raise hand, mute/remove APIs, and End for all",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 16200
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 7. MoM Editor: loads fixture transcript, edits MoM, approves, and exports valid PDF & DOCX",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1620
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 7. MoM Editor: loads fixture transcript, edits MoM, approves, and exports valid PDF & DOCX",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 2740
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 7. MoM Editor: loads fixture transcript, edits MoM, approves, and exports valid PDF & DOCX",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1586
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8a. Follow-ups board toggles action item completion state",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1199
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8a. Follow-ups board toggles action item completion state",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1730
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8a. Follow-ups board toggles action item completion state",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1145
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8b. Reports page renders analytics and exports CSV report",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1174
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8b. Reports page renders analytics and exports CSV report",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1835
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8b. Reports page renders analytics and exports CSV report",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1172
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8c. CLIENT_VIEWER portal shows ONLY Client 9999 and excludes other clients",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 1121
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8c. CLIENT_VIEWER portal shows ONLY Client 9999 and excludes other clients",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 1538
+      },
+      {
+        "file": "05-mom-followups-reports-portal.spec.ts",
+        "title": "05-mom-followups-reports-portal.spec.ts > 7 & 8. MoM Editor/Export, Follow-ups Board, Reports CSV Export, and Client Portal Isolation > 8c. CLIENT_VIEWER portal shows ONLY Client 9999 and excludes other clients",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 1113
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9a. Desktop dock navigation, submenus, keyboard Escape/arrows, Cmd+K, back/forward, and 404 page",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 14003
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9a. Desktop dock navigation, submenus, keyboard Escape/arrows, Cmd+K, back/forward, and 404 page",
+        "project": "webkit-desktop",
+        "status": "passed",
+        "durationMs": 17153
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9a. Desktop dock navigation, submenus, keyboard Escape/arrows, Cmd+K, back/forward, and 404 page",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 136
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9b. Mobile 375px bottom dock & More sheet render without horizontal overflow",
+        "project": "chromium-desktop",
+        "status": "skipped",
+        "durationMs": 142
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9b. Mobile 375px bottom dock & More sheet render without horizontal overflow",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 240
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9b. Mobile 375px bottom dock & More sheet render without horizontal overflow",
+        "project": "mobile-375",
+        "status": "passed",
+        "durationMs": 6384
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9c. Every internal link across core pages returns non-404 status",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 10250
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9c. Every internal link across core pages returns non-404 status",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 251
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 9c. Every internal link across core pages returns non-404 status",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 141
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 10. Accessibility: axe-core finds zero serious/critical WCAG AA violations on main pages & saves key QA screenshots",
+        "project": "chromium-desktop",
+        "status": "passed",
+        "durationMs": 21056
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 10. Accessibility: axe-core finds zero serious/critical WCAG AA violations on main pages & saves key QA screenshots",
+        "project": "webkit-desktop",
+        "status": "skipped",
+        "durationMs": 237
+      },
+      {
+        "file": "06-dock-links-and-a11y.spec.ts",
+        "title": "06-dock-links-and-a11y.spec.ts > 9 & 10. Dock Navigation, Link Crawl, 404, Mobile Layout & Axe WCAG AA Accessibility > 10. Accessibility: axe-core finds zero serious/critical WCAG AA violations on main pages & saves key QA screenshots",
+        "project": "mobile-375",
+        "status": "skipped",
+        "durationMs": 137
+      }
+    ]
+  }
+}

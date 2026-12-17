@@ -1,0 +1,70 @@
+{
+  "timezones": ["Asia/Kolkata", "UTC", "America/New_York", "Europe/London"],
+  "agentBooking": {
+    "prospectName": "qa_Prospect Alpha",
+    "prospectEmail": "qa-prospect-alpha@example.test",
+    "company": "qa_Test Corp",
+    "phone": "+1-555-0101",
+    "notes": "qa_Agent booking fixture note",
+    "intakeAnswers": {
+      "qa_Company Size": "51-200",
+      "qa_Primary Goal": "qa_Automate outbound scheduling",
+      "qa_Context Notes": "qa_Synthetic regression booking"
+    }
+  },
+  "publicBooking": {
+    "guestName": "qa_Guest Beta",
+    "guestEmail": "qa-guest-beta@example.test",
+    "company": "qa_Beta Org",
+    "notes": "qa_Public booking fixture note",
+    "intakeAnswers": {
+      "qa_Focus Area": "qa_Multi-region calendar routing"
+    }
+  },
+  "clientCrud": {
+    "name": "qa_Disposable Client",
+    "industry": "QA Software",
+    "status": "ONBOARDING",
+    "notes": "qa_Created by automated Playwright test"
+  },
+  "campaignCrud": {
+    "name": "qa_Disposable Campaign",
+    "type": "DEMO_BOOKING"
+  },
+  "fixtureTranscript": {
+    "speakerLabels": [
+      { "speaker": "SPEAKER_00", "name": "QA Rep Host" },
+      { "speaker": "SPEAKER_01", "name": "QA Prospect Meeting" }
+    ],
+    "rawText": "[00:05] QA Rep Host: Thanks for joining this QA walkthrough.\n[00:18] QA Prospect Meeting: We need reliable booking routing for 40 SDRs by Q2.\n[00:34] QA Rep Host: Let's schedule technical security review next Tuesday.",
+    "mom": {
+      "summary": "qa_Fixture summary covering automated meeting scheduling rollout for 40 SDRs.",
+      "keyPoints": [
+        "qa_Confirmed 40 SDR seats across two time zones",
+        "qa_Reviewed calendar buffer and daily cap requirements"
+      ],
+      "decisions": [
+        "qa_Proceed with QA pilot workspace configuration"
+      ],
+      "objections": [
+        "qa_Requires security sign-off checklist"
+      ],
+      "nextSteps": [
+        "qa_Share security questionnaire and SLA appendix"
+      ],
+      "actionItems": [
+        {
+          "title": "qa_Send InfoSec brief",
+          "ownerName": "QA Rep Host",
+          "dueDate": "2026-12-22"
+        }
+      ],
+      "salesSignals": {
+        "budget": "qa_$25k ARR target",
+        "timeline": "qa_Q2 Launch",
+        "decisionMaker": "qa_VP Revenue Operations",
+        "sentiment": "POSITIVE"
+      }
+    }
+  }
+}
